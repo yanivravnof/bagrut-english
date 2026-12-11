@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מבחן מילים באנגלית</title>
+<meta name="description" content="מבחן ולימוד מילים באנגלית לפי פרקים, וסידור בחינות בגרות להדפסה.">
+<meta name="claude:search" content="A Hebrew vocabulary trainer for English words, organised by chapters. You add words with their Hebrew translation, photograph worksheets, or upload a whole vocabulary book as a PDF and the words are sorted into chapters. Then you pick one chapter or combine several and take quizzes in multiple choice or typing mode, and the app tracks which words you know. Looks like a blue school notebook with a big flashcard. It also splits a PDF book of Bagrut English exams into separate exams ordered by year and season, for download and printing. Also called a flashcard app, word quiz or vocabulary tester.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, encouraging, a study buddy
+   IDEA: a school notebook with one big index card on top, chapters as tabbed dividers
+   PICTURE: the flashcard itself, large, with the word to answer
+   COLOUR and TYPE: ink-blue field, white card, red margin line, highlighter yellow; Rubik
+   LAYOUT: tabs, card centred, answers under it; word list as notebook lines grouped by chapter */
+:root{color-scheme:light dark;--bg:light-dark(#1f3fbf,#0d1840);--paper:light-dark(#fff,#18213f);--ink:light-dark(#152046,#eef1ff);--soft:light-dark(#5d6787,#a9b2d6);--line:light-dark(#dfe6f7,#2a3560);--red:#e5484d;--ok:light-dark(#12855a,#3ddc97);--hl:#ffd23f;--blue:light-dark(#1f3fbf,#8ea6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;background:var(--paper);color:var(--ink);font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.pri{background:var(--hl);color:#152046;font-weight:700}
+.ltr{direction:ltr;unicode-bidi:isolate}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:860px;margin:0 auto;padding:22px 16px 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;color:#fff}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;background:rgba(255,255,255,.14);padding:5px;border-radius:14px}
+.tabs button{background:transparent;color:#fff}
+.tabs button[aria-selected=true]{background:#fff;color:#1f3fbf}
+main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
+.sheet{background:var(--paper);border-radius:20px;box-shadow:0 18px 40px rgba(0,0,30,.28);position:relative;overflow:hidden}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;right:44px;width:2px;background:var(--red);opacity:.55;pointer-events:none}
+.in{padding:22px 66px 24px 22px}
+@media(max-width:600px){.sheet::before{right:18px}.in{padding:18px 32px 20px 16px}}
+.sub{color:var(--soft);font-size:14px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:transparent;border:2px solid var(--line);font-weight:500}
+.chip[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.chip small{color:var(--soft);font-weight:400;margin-inline-start:4px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle;margin-inline-end:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<header>
+  <div><h1>מבחן מילים</h1><div id="sv" style="font-size:13px;opacity:.85;margin-top:4px">מתחבר לשמירה...</div></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tLearn" aria-selected="false">לימוד</button>
+    <button role="tab" id="tQuiz" aria-selected="true">מבחן</button>
+    <button role="tab" id="tWords" aria-selected="false">המילים שלי <span id="cnt"></span></button>
+    <button role="tab" id="tExams" aria-selected="false">בגרויות</button>
+  </div>
+</header>
+<main>
+
+<style>
+.setup{display:grid;gap:18px}
+.row .lbl{width:100%;font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+.lbl button{min-height:28px;padding:0 6px;background:transparent;color:var(--blue);font-size:14px}
+.chs{max-height:260px;overflow:auto;padding:2px}
+.card{min-height:230px;display:grid;place-items:center;text-align:center;padding:30px 8px 20px;border-bottom:2px dashed var(--line);margin-bottom:18px;position:relative}
+.word{font-size:clamp(36px,8vw,56px);font-weight:700;line-height:1.05;word-break:break-word}
+.word mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;padding:0 .1em}
+.prog{position:absolute;top:0;inset-inline:0;display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.spk{position:absolute;bottom:12px;inset-inline-start:0;background:transparent;border:2px solid var(--line);padding:0 12px}
+.tag{position:absolute;bottom:18px;inset-inline-end:0;font-size:13px;color:var(--soft);max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{background:transparent;border:2px solid var(--line);min-height:58px;font-size:18px;text-align:start;display:flex;gap:10px;align-items:center}
+.opt kbd{font:13px Rubik;color:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.type{display:flex;gap:8px}
+.type input{flex:1;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:transparent;font-size:20px}
+.fb{min-height:28px;margin:14px 0 0;font-weight:500}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--red)}
+.next{margin-top:10px;width:100%}
+.big{font-size:clamp(48px,10vw,72px);font-weight:700;line-height:1}
+.mist{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.mist li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+.empty{text-align:center;padding:30px 0}
+.note{font-size:14px;color:var(--soft);margin:0}
+</style>
+<style>
+#vLearn{display:none}
+.fc{min-height:300px;display:grid;place-items:center;text-align:center;padding:34px 8px 56px;border:2px solid var(--line);border-radius:18px;margin-bottom:14px;position:relative;cursor:pointer;background:linear-gradient(transparent 31px,var(--line) 32px) 0 0/100% 32px;background-blend-mode:normal}
+.fc .ans{font-size:clamp(24px,5vw,34px);font-weight:500;margin-top:14px;color:var(--blue)}
+.fc .hint{color:var(--soft);font-size:14px;margin-top:14px}
+.fc .spk{bottom:10px;inset-inline-start:10px}
+.fc .tag{bottom:16px;inset-inline-end:12px}
+.lbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lbtns .mid{background:transparent;border:2px solid #c99a00;color:light-dark(#8a6a00,var(--hl));min-height:54px}
+.lbtns button{padding:0 8px}
+.lbtns .no{background:transparent;border:2px solid var(--red);color:var(--red);min-height:54px}
+.lbtns .yes{background:var(--ok);color:#fff;min-height:54px}
+.lnav{display:flex;justify-content:space-between;margin-top:10px}
+.lnav button{background:transparent;color:var(--soft)}
+</style>
+<section id="vLearn" class="sheet"><div class="in" id="learn"></div></section>
+<section id="vQuiz" class="sheet"><div class="in" id="quiz"></div></section>
+<style>
+#vExams{display:none}
+.ex-up{border:2px dashed var(--blue);border-radius:16px;padding:16px;margin-bottom:16px}
+.ex-up label{display:flex;gap:12px;align-items:center;cursor:pointer;color:var(--blue);font-weight:500;position:relative}
+.ex-up input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.exl{list-style:none;padding:0;margin:8px 0 0}
+.exl li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.exl .t{font-weight:700}
+.exl .p{font-size:14px;color:var(--soft)}
+.exl .a{display:flex;flex-wrap:wrap;gap:4px}
+.exl .a button{min-height:40px;padding:0 12px;font-size:14px}
+.exl .ed{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 130px 80px 80px auto;gap:8px}
+.exl .ed select{min-height:42px;border:2px solid var(--blue);border-radius:10px;padding:0 6px}
+.exl .ed input{min-height:42px;border:2px solid var(--blue);border-radius:10px;padding:0 10px;background:transparent;width:100%}
+@media(max-width:600px){.exl li{grid-template-columns:28px minmax(0,1fr)}.exl .a{grid-column:2}.exl .ed{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.viewer{position:fixed;inset:0;z-index:20;background:#1b2230;display:flex;flex-direction:column}
+.viewer .vh{display:flex;gap:8px;align-items:center;padding:8px max(10px,env(safe-area-inset-left));background:#111827;color:#fff}
+.viewer .vh b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer .vh button{background:rgba(255,255,255,.12);color:#fff;min-height:40px;padding:0 12px}
+.viewer .vb{flex:1;overflow:auto;padding:12px;display:grid;justify-items:center;gap:12px;-webkit-overflow-scrolling:touch}
+.viewer .pg{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4);position:relative;width:100%}
+.viewer .pg canvas{display:block;width:100%;height:auto}
+.viewer .pg span{position:absolute;inset:0;display:grid;place-items:center;color:#889}
+.chk{position:fixed;inset:0;z-index:21;background:rgba(10,15,40,.55);display:grid;place-items:center;padding:12px}
+.chk .box{background:var(--paper);color:var(--ink);border-radius:20px;width:min(720px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:18px 18px 22px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.chk h2{font-size:22px;line-height:1.15;margin:0 0 4px}
+.chk .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chk .thumbs div{position:relative;width:84px;height:110px;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
+.chk .thumbs img{width:100%;height:100%;object-fit:cover}
+.chk .thumbs button{position:absolute;top:2px;left:2px;min-height:28px;padding:0 8px;background:rgba(0,0,0,.6);color:#fff;font-size:13px}
+.chk .score{font-size:clamp(40px,9vw,60px);font-weight:700;line-height:1}
+.chk .qs{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.chk .qs li{border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.chk .qs li.ok{border-color:var(--ok)}.chk .qs li.bad{border-color:var(--red)}.chk .qs li.mid{border-color:#c99a00}
+.chk .qh{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.chk .fix{display:grid;gap:2px;margin-top:6px;font-size:15px}
+.chk .fix s{color:var(--red)}.chk .fix b{color:var(--ok)}
+.ans-tag{display:inline-block;white-space:nowrap;margin-bottom:3px;font-size:13px;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);border-radius:6px;padding:1px 6px;font-weight:700}
+</style>
+<section id="vExams" class="sheet"><div class="in">
+  <div class="ex-up">
+    <label><span style="font-size:28px">📄</span><span>העלה ספר בגרויות (PDF)<small class="sub" style="display:block;font-weight:400">מתאים לספר PDF עם טקסט, שבראש כל עמוד מודפס שם הבחינה (למשל "אנגלית, חורף תשע"ג, מס' 016108"). אסדר לפי שנה ומועד, ותוכל לצפות ולהדפיס</small></span>
+      <input type="file" id="exFile" accept="application/pdf,.pdf"></label>
+    <div id="exStat" style="margin-top:10px"></div>
+  </div>
+  <div id="exList"></div>
+</div></section>
+
+<style>
+#vWords{display:none}
+.photo{display:flex;gap:12px;align-items:center;border:2px dashed var(--blue);border-radius:16px;padding:14px;margin-bottom:16px;cursor:pointer;color:var(--blue);font-weight:500;position:relative}
+.photo .ic{font-size:28px;line-height:1}
+.photo small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+.photo input{position:absolute;width:1px;height:1px;opacity:0}
+#rev{display:none;margin-bottom:16px;border:2px solid var(--line);border-radius:16px;padding:14px}
+#rev input[type=text],.add input,.search,textarea,select{min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent;width:100%}
+select{background:var(--paper)}
+#rev details{border-top:1px solid var(--line);padding:8px 0}
+#rev summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none}
+#rev summary::-webkit-details-marker{display:none}
+#rev summary input[type=text]{flex:1;font-weight:700}
+#rev ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+#rev li{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+#rev li input[type=text]{min-height:40px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);flex:none}
+#rev .g{border-style:dashed}
+.pbar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
+.pbar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
+.chrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.chrow label{white-space:nowrap;font-size:14px;color:var(--soft)}
+@media(max-width:600px){.add{grid-template-columns:minmax(0,1fr)}}
+textarea{padding:10px 12px;min-height:120px;resize:vertical}
+.more{margin:10px 0 16px}
+.more summary{cursor:pointer;color:var(--blue);font-weight:500;min-height:32px}
+.tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.grp{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 0;padding:8px 0;border-bottom:2px solid var(--blue)}
+.grp b{font-size:18px}
+.grp button{min-height:36px;padding:0 12px;font-size:14px}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 70px auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);min-height:52px}
+@media(max-width:600px){.list li{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.list .he{grid-row:2}.list .m{grid-row:2;grid-column:2}}
+.list .en{font-weight:700;font-size:18px;text-align:start}
+.list .he{color:var(--soft)}
+.m{height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+.m i{display:block;height:100%}
+.acts{display:flex;gap:2px}
+.acts button{background:transparent;padding:0 10px;color:var(--soft)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#152046;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:9;max-width:92vw}
+.toast button{background:var(--hl);color:#152046;min-height:36px}
+</style>
+<section id="vWords" class="sheet"><div class="in">
+  <label class="photo" id="photoL" style="display:none"><span class="ic">📚</span><span>העלה ספר (PDF) או צלם עמודים<small>אזהה את טבלאות המילים, אחלק אותן לפי פרקים ואתרגם מה שחסר</small></span>
+    <input type="file" id="pic" accept="image/*,application/pdf" multiple></label>
+  <div id="rev"></div>
+  <div class="chrow"><label for="aCh">פרק:</label><input id="aCh" list="chList" placeholder="למשל: Unit 1" autocomplete="off" style="min-height:42px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent;width:100%"><datalist id="chList"></datalist></div>
+  <form class="add" id="addF">
+    <input id="aEn" class="ltr" placeholder="English word" autocomplete="off" autocapitalize="off" required>
+    <input id="aHe" placeholder="תרגום (אפשר כמה, עם פסיק)" autocomplete="off" required>
+    <button class="pri" type="submit" id="addB">הוסף</button>
+  </form>
+  <p class="sub" id="addMsg">טיפ: לתרגום עם כמה משמעויות כתוב למשל "גדול, ענק" — כל אחת תתקבל.</p>
+  <details class="more">
+    <summary>הוספת הרבה מילים בבת אחת</summary>
+    <p class="sub">שורה לכל מילה: <span class="ltr">apple - תפוח</span>. שורה שמתחילה ב-# פותחת פרק חדש, למשל: <span class="ltr"># Unit 2</span></p>
+    <textarea id="bulk" placeholder="# Unit 1&#10;apple - תפוח&#10;house - בית&#10;# Unit 2&#10;quickly - מהר"></textarea>
+    <button class="pri" id="bulkB" type="button" style="margin-top:8px">הוסף את כולן</button>
+  </details>
+  <div style="border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px">
+    <b>💾 שמירת הספר</b>
+    <p class="sub" style="margin:2px 0 10px">שומרים את כל המילים והפרקים לקובץ במכשיר. אם משהו נמחק — טוענים את הקובץ וכל הספר חוזר, כולל התוצאות שלך.</p>
+    <div class="row"><button class="pri" id="sav" type="button">שמור לקובץ</button>
+      <label class="chip" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;cursor:pointer;position:relative">טען מקובץ<input type="file" id="rst" accept=".json,.txt,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+      <button class="chip" id="bak" type="button">📋 העתק כטקסט</button><button class="chip" id="delAll" type="button" style="color:var(--red)">🗑 מחק את כל המילים</button></div>
+    <p class="sub" id="bakMsg" style="margin-top:8px"></p>
+  </div>
+  <div class="tools"><input class="search" id="q" placeholder="חיפוש..." autocomplete="off"><select id="fCh" aria-label="סינון לפי פרק"></select></div>
+  <div id="list"></div>
+</div></section>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="undo">ביטול</button></div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const NOCH='ללא פרק';
+const KEY='vq-words',SET='vq-settings';
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const diag={ls:false,claude:false,db:'?',user:'?',err:''};
+try{localStorage.setItem('vq-t','1');diag.ls=localStorage.getItem('vq-t')==='1';localStorage.removeItem('vq-t')}catch(e){}
+let words=ls.get(KEY,[]);
+let st=Object.assign({dir:'en2he',mode:'choice',len:10,chs:[]},ls.get(SET,{}));
+let imgMax=3,col=null,tts=null,sampler=null,quiz=null,lastDel=null,tTimer=null,editId=null;
+$('#aCh').value=ls.get('vq-lastch','');
+
+const chOf=w=>(w.ch||'').trim()||NOCH;
+const coll=new Intl.Collator('he',{numeric:true,sensitivity:'base'});
+function chapters(){const m=new Map();words.forEach(w=>{const c=chOf(w);m.set(c,(m.get(c)||0)+1)});
+  return [...m.entries()].sort((a,b)=>a[0]===NOCH?1:b[0]===NOCH?-1:coll.compare(a[0],b[0]))}
+
+const GEN=new Set(['unit','chapter','lesson','part','פרק','יחידה','שיעור','חלק','ch','u']);
+function chKey(c){const s=String(c||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();const m=s.match(/\d+/);
+  if(!m)return s;const lead=s.slice(0,m.index).trim().split(' ')[0]||'';return (lead&&!GEN.has(lead)?lead:'')+'#'+(+m[0])}
+function dupGroups(){const g=new Map();chapters().forEach(([c,n])=>{if(c===NOCH)return;const k=chKey(c);if(!g.has(k))g.set(k,[]);g.get(k).push([c,n])});return [...g.values()].filter(x=>x.length>1)}
+const enKey=s=>String(s||'').toLowerCase().replace(/\u00a0/g,' ').replace(/[’‘`]/g,"'").replace(/\(.*?\)|\[.*?\]/g,' ').replace(/[^a-z0-9\s']/g,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the) /,'');
+function joinHe(a,b){const out=[];[a,b].forEach(x=>String(x||'').split(/\s*[,;\/]\s*/).forEach(p=>{p=p.trim();if(p&&!out.some(o=>norm(o)===norm(p)))out.push(p)}));return out.join(', ')}
+function dedupeChapter(name){let n=0;const seen=new Map();
+  words.slice().filter(w=>chOf(w)===name).forEach(w=>{const k=enKey(w.en)||w.en.toLowerCase();const k0=seen.get(k);
+    if(!k0){seen.set(k,w);return}
+    k0.c=(k0.c||0)+(w.c||0);k0.w=(k0.w||0)+(w.w||0);k0.he=joinHe(k0.he,w.he);put(k0);
+    words.splice(words.indexOf(w),1);del(w.id);n++});return n}
+function dupWordCount(){const m=new Set();let n=0;words.forEach(w=>{const k=chOf(w)+'|'+(enKey(w.en)||w.en.toLowerCase());if(m.has(k))n++;else m.add(k)});return n}
+function cleanDupWords(){let n=0;chapters().forEach(([c])=>n+=dedupeChapter(c));renderList();if(!quiz||quiz.done)renderQuiz();toast(`הוסרו ${n} מילים כפולות`,false)}
+function mergeInto(names,target){
+  const set=new Set(names);target=target.trim();
+  words.filter(w=>set.has(chOf(w))&&w.ch!==target).forEach(w=>{w.ch=target;put(w)});
+  dedupeChapter(target||NOCH);
+  st.chs=[...new Set(st.chs.map(c=>set.has(c)?target:c))];ls.set(SET,st);
+}
+function mergeDups(){let n=0;dupGroups().forEach(g=>{g.sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length);mergeInto(g.map(x=>x[0]),g[0][0]);n++});renderList();if(!quiz||quiz.done)renderQuiz();toast(`אוחדו ${n} פרקים כפולים`,false)}
+const saveLocal=()=>ls.set(KEY,words);
+const rec=w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0,t:w.t||Date.now()};if(w.l!=null)r.l=w.l;return r};
+/* ---------- saving: a queue that retries, so big imports are never lost ---------- */
+const Q=new Map();let busy=0,dbState='wait',lastErr='';
+function put(w){saveLocal();Q.set(w.id,{op:'set',w});pump()}
+function del(id){saveLocal();Q.set(id,{op:'del'});pump()}
+function pump(){status();if(!col)return;
+  while(busy<4&&Q.size){const [id,job]=Q.entries().next().value;Q.delete(id);busy++;job.n=job.n||0;
+    const p=job.op==='set'?col.doc(id).set(rec(job.w)):col.doc(id).delete();
+    Promise.resolve(p).then(()=>{busy--;pump()},err=>{busy--;lastErr=(err&&(err.code||err.message))||'';job.n++;
+      if(!Q.has(id))Q.set(id,job);status();setTimeout(pump,Math.min(30000,1500*2**Math.min(job.n,5)))});}
+  status()}
+function status(){const el=$('#sv');if(!el)return;
+  const code=` [${diag.ls?'L✓':'L✗'} ${diag.claude?'C✓':'C✗'} D${diag.db} U${diag.user}${diag.err?' '+diag.err.slice(0,40):''}]`;
+  if(dbState==='off'){el.textContent=diag.ls?'💾 נשמר במכשיר הזה · כדאי לשמור גיבוי לקובץ מדי פעם':'⚠ הדפדפן חוסם שמירה — המילים יימחקו כשתסגור את הדף';el.style.color=diag.ls?'':'var(--hl)';return}
+  if(dbState==='wait'){el.textContent='מתחבר לשמירה...';el.style.color='';return}
+  const n=Q.size+busy;el.textContent=n?`שומר... (${n})`:'✓ הכל נשמר';el.style.color=n&&lastErr?'var(--hl)':''}
+window.addEventListener('beforeunload',e=>{if(Q.size+busy){e.preventDefault();e.returnValue=''}});
+dbState='off';setTimeout(status,0);
+
+/* ---------- storage sync ---------- */
+(async()=>{try{
+  if(!window.claude||!claude.use){await new Promise(r=>setTimeout(r,1500))}
+  if(!window.claude||!claude.use){dbState='off';status();return}
+  diag.claude=true;
+  const [d,u]=await Promise.all([claude.use('db').then(x=>{diag.db=x?'✓':'✗';status();return x}),claude.use('user').then(x=>{diag.user=x?'✓':'✗';status();return x})]);
+  if(!d||!u){dbState='off';status();return}
+  const id=await u.id();if(!id){diag.err='noid';dbState='off';status();return}
+  const c=d.collection('data/users/'+id);
+  const first=await c.get();
+  const all=first.docs.map(x=>({...x.data(),id:x.id}));
+  const meta=all.find(x=>x.id==='_meta');
+  const server=all.filter(x=>x.id!=='_meta'&&x.en);
+  /* union: keep everything from the server, and upload any word that is only in this browser */
+  /* a device that already synced trusts the account (so deletions made elsewhere stick); a first sync uploads what this browser had */
+  const ids=new Set(server.map(x=>x.id));const localOnly=ls.get('vq-synced2',0)?[]:words.filter(w=>!ids.has(w.id));ls.set('vq-synced2',1);
+  const merged=server.concat(localOnly).sort((a,b)=>(a.t||0)-(b.t||0));
+  const queued=[...Q.keys()];
+  words=merged;saveLocal();col=c;dbState='on';
+  localOnly.forEach(w=>{if(!Q.has(w.id))Q.set(w.id,{op:'set',w})});pump();
+  renderList();if(!quiz||quiz.done)renderQuiz();
+  importLibrary(d,c,meta);
+  const exd=all.find(x=>x.id==='_exams');if(exd&&Array.isArray(exd.items)){exams={file:exd.file||'',pages:exd.pages||0,items:exd.items,sort:exd.sort||exams.sort,show:exd.show||'all',hideDone:!!exd.hideDone,join:exd.join!==false};
+    all.filter(d=>d.id.startsWith('_x_')).forEach(d=>{const it=exams.items.find(i=>'_x_'+i.id===d.id);if(it){if(d.key)it.key=d.key;if(d.check)it.check=d.check}});ls.set('vq-exams',exams);renderExams()}
+  try{c.onSnapshot(snap=>{
+    if(snap.metadata&&(snap.metadata.fromCache||snap.metadata.hasPendingWrites))return;
+    if(Q.size||busy)return;
+    const arr=snap.docs.map(x=>({...x.data(),id:x.id})).filter(x=>x.id!=='_meta'&&x.en);
+    if(!arr.length&&words.length)return;
+    const sig=a=>a.map(w=>w.id+w.c+w.w+w.he+w.ch).sort().join();
+    if(sig(arr)===sig(words))return;
+    words=arr.sort((a,b)=>(a.t||0)-(b.t||0));saveLocal();renderList();if(!quiz||quiz.done)renderQuiz();
+  },()=>{})}catch(e){}
+}catch(e){dbState='off';diag.err=String(e&&(e.code||e.message)||e);status()}})();
+/* chapters prepared for you (from a book you sent in chat) */
+async function importLibrary(d,c,meta){try{
+  const snap=await d.collection('library').get();
+  const done=new Set((meta&&meta.imported)||[]);let n=0;const ids=[];
+  snap.docs.forEach(s=>{if(done.has(s.id))return;const x=s.data();ids.push(s.id);
+    (Array.isArray(x.words)?x.words:[]).forEach(w=>{if(w&&w.en&&w.he&&addWord(String(w.en),String(w.he),String(x.name||''))===true)n++})});
+  if(ids.length){await c.doc('_meta').set({imported:[...done,...ids]});if(n){renderList();renderQuiz();toast(`נוספו ${n} מילים מהספר, מחולקות לפי פרקים`,false)}}
+}catch(e){}}
+(async()=>{try{if(window.claude&&claude.use)tts=await claude.use('tts')}catch(e){}})();
+(async()=>{try{if(!window.claude||!claude.use)return;const s=await claude.use('sample');if(!s)return;const l=await s.limits();if(l&&l.images){sampler=s;imgMax=Math.max(1,Math.min(6,+l.images.maxCount||3));$('#photoL').style.display='flex';if(!quiz||quiz.done)renderQuiz()}}catch(e){}})();
+
+function speak(text){
+  if(tts){tts.speak(text,{language:'en'}).catch(fallback);return}
+  fallback();
+  function fallback(){try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+}
+
+/* ---------- tabs ---------- */
+let view='quiz';
+function tab(w){view=w;
+  [['quiz','#tQuiz','#vQuiz'],['words','#tWords','#vWords'],['learn','#tLearn','#vLearn'],['exams','#tExams','#vExams']].forEach(([n,t,v])=>{$(t).setAttribute('aria-selected',w===n);$(v).style.display=w===n?'block':'none'});
+  if(w==='quiz'&&(!quiz||quiz.done))renderQuiz();
+  if(w==='learn'&&(!learn||learn.done))renderLearn();
+}
+$('#tQuiz').onclick=()=>tab('quiz');$('#tWords').onclick=()=>tab('words');$('#tLearn').onclick=()=>tab('learn');$('#tExams').onclick=()=>{tab('exams');renderExams()};
+
+/* ---------- words ---------- */
+function addWord(en,he,ch){
+  en=en.trim();he=he.trim();ch=(ch||'').trim();if(ch===NOCH)ch='';if(!en||!he)return false;
+  const k=enKey(en)||en.toLowerCase();
+  const ex=words.find(w=>(w.ch||'')===ch&&(enKey(w.en)||w.en.toLowerCase())===k);
+  if(ex){const j=joinHe(ex.he,he);if(j===ex.he)return 'same';ex.he=j;put(ex);return 'upd'}
+  const w={id:uid(),en,he,ch,c:0,w:0,t:Date.now()+words.length*1e-3};words.push(w);put(w);return true;
+}
+$('#addF').onsubmit=e=>{e.preventDefault();const ch=$('#aCh').value.trim();ls.set('vq-lastch',ch);
+  if(editId){const w=words.find(x=>x.id===editId);editId=null;$('#addB').textContent='הוסף';
+    if(w){w.en=$('#aEn').value.trim()||w.en;w.he=$('#aHe').value.trim()||w.he;w.ch=ch===NOCH?'':ch;put(w);$('#addMsg').textContent='נשמר.'}}
+  else{const r=addWord($('#aEn').value,$('#aHe').value,ch);$('#addMsg').textContent=r==='upd'?'המילה כבר הייתה בפרק — עדכנתי את התרגום.':r==='same'?'המילה כבר קיימת בפרק הזה.':'נוסף! אפשר להמשיך להוסיף.'}
+  $('#aEn').value='';$('#aHe').value='';$('#aEn').focus();renderList()};
+$('#bulkB').onclick=()=>{let n=0,ch=$('#aCh').value.trim();$('#bulk').value.split('\n').forEach(l=>{
+  const h=l.match(/^\s*#\s*(.+)$/);if(h){ch=h[1].trim();return}
+  const m=l.match(/^\s*(.+?)\s*(?:\t|=|:|\s[-–—]\s|[-–—])\s*(.+)$/);if(m&&addWord(m[1],m[2],ch)===true)n++});
+  $('#bulk').value='';$('#addMsg').textContent=n?`נוספו ${n} מילים.`:'לא מצאתי שורות בפורמט "word - תרגום".';renderList()};
+$('#q').oninput=renderList;
+/* standalone site: files download straight from the browser */
+const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return {status:'saved'}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function saveFile(){
+  if(!words.length){$('#bakMsg').textContent='אין עדיין מילים לשמור.';return}
+  const data=JSON.stringify({app:'vocab-quiz',v:1,saved:today(),words:words.map(w=>({en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0}))});
+  if(!dl){$('#bakMsg').textContent='שמירה לקובץ לא זמינה כאן — השתמש ב"העתק כטקסט".';return}
+  try{await dl.save({filename:`vocab-book-${today()}.json`,data});ls.set('vq-saved',words.length);$('#bakMsg').textContent=`נשמרו ${words.length} מילים לקובץ. שמור אותו במקום שתמצא אחר כך (למשל Drive או הקבצים בטלפון).`}
+  catch(e){$('#bakMsg').textContent='השמירה בוטלה או נכשלה. אפשר לנסות שוב, או להשתמש ב"העתק כטקסט".'}
+}
+$('#sav').onclick=saveFile;
+$('#delAll').onclick=()=>{if(!words.length)return;confirmIn($('#delAll').closest('.row'),`למחוק את כל ${words.length} המילים מכל הפרקים? כדאי לשמור קודם לקובץ.`,'מחק הכל',()=>{
+  const back=words.slice();back.forEach(w=>del(w.id));words=[];saveLocal();lastDel={many:back};renderList();renderQuiz();toast(`נמחקו ${back.length} מילים`,true)})};
+$('#rst').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let txt='';try{txt=await f.text()}catch(err){}
+  let n=0,j=null;try{j=JSON.parse(txt)}catch(err){}
+  if(j&&Array.isArray(j.words)){j.words.forEach(x=>{if(!x||typeof x.en!=='string'||typeof x.he!=='string')return;
+      if(addWord(x.en,x.he,String(x.ch||''))===true){n++;const w=words[words.length-1];w.c=+x.c||0;w.w=+x.w||0;put(w)}})}
+  else{let ch='';txt.split('\n').forEach(l=>{const h=l.match(/^\s*#\s*(.+)$/);if(h){ch=h[1].trim();return}
+      const m=l.match(/^\s*(.+?)\s*(?:\t|=|:|\s[-–—]\s|[-–—])\s*(.+)$/);if(m&&addWord(m[1],m[2],ch)===true)n++})}
+  $('#bakMsg').textContent=n?`שוחזרו ${n} מילים מהקובץ.`:'לא נמצאו מילים חדשות בקובץ (אולי הן כבר כאן).';renderList();renderQuiz()};
+$('#bak').onclick=async()=>{const txt=chapters().map(([c])=>(c===NOCH?'':'# '+c+'\n')+words.filter(w=>chOf(w)===c).map(w=>w.en+' - '+w.he).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(txt);$('#bakMsg').textContent=`הועתקו ${words.length} מילים. הדבק אותן בהערה בטלפון או במייל לעצמך.`}
+  catch(e){const b=$('#bulk');b.value=txt;b.closest('details').open=true;b.select();$('#bakMsg').textContent='לא הצלחתי להעתיק אוטומטית — סימנתי את הטקסט בתיבה למטה, העתק אותו ידנית.'}};$('#fCh').onchange=renderList;
+
+function mastery(w){const t=(w.c||0)+(w.w||0);return t?(w.c||0)/t:-1}
+function renderList(){
+  $('#cnt').textContent=words.length?`(${words.length})`:'';
+  const chs=chapters(),cur=$('#fCh').value;
+  $('#fCh').innerHTML=`<option value="">כל הפרקים</option>`+chs.map(([c,n],i)=>`<option value="${i}">${esc(c)} (${n})</option>`).join('');
+  const curName=cur!==''?(window._chs||[])[+cur]:null;window._chs=chs.map(x=>x[0]);
+  const ci=curName!=null?window._chs.indexOf(curName):-1;$('#fCh').value=ci>=0?String(ci):'';
+  $('#chList').innerHTML=chs.filter(c=>c[0]!==NOCH).map(([c])=>`<option value="${esc(c)}">`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  const out=chs.filter((c,i)=>ci<0||i===ci).map(([c],i0)=>{const i=window._chs.indexOf(c);
+    const arr=words.filter(w=>chOf(w)===c&&(!q||w.en.toLowerCase().includes(q)||w.he.includes(q)));if(!arr.length)return'';
+    return `<div class="grp"><b>${esc(c)} <span class="sub">· ${arr.length}</span></b><span class="row" style="flex-wrap:nowrap"><button class="chip" data-ren="${i}" aria-label="שנה שם פרק">✎</button><button class="chip" data-delch="${i}" aria-label="מחק פרק">🗑</button><button class="pri" data-quiz="${i}">מבחן על הפרק</button></span></div><ul class="list">${arr.map(w=>{const m=mastery(w);const cl=m<0?'var(--line)':m>=.8?'var(--ok)':m>=.5?'var(--hl)':'var(--red)';
+    return `<li data-id="${esc(w.id)}"><span class="en ltr">${esc(w.en)}</span><span class="he">${esc(w.he)}</span>
+    <span class="m" title="${m<0?'עוד לא נבחנת':Math.round(m*100)+'% נכון'}"><i style="width:${m<0?0:Math.max(8,m*100)}%;background:${cl}"></i></span>
+    <span class="acts"><button data-a="say" aria-label="השמע">🔊</button><button data-a="edit" aria-label="ערוך">✎</button><button data-a="split" aria-label="פצל לפרק חדש מכאן" title="העבר מילה זו וכל מה שאחריה לפרק אחר">✂</button><button data-a="del" aria-label="מחק">✕</button></span></li>`}).join('')}</ul>`}).join('');
+  const dg=dupGroups();
+  const ban=dg.length?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:14px"><b>נראה שיש פרקים כפולים</b><p class="sub" style="margin:4px 0 8px">${dg.map(g=>g.map(x=>esc(x[0])).join(' / ')).join(' · ')}</p><button class="pri" id="mrg">אחד אותם</button></div>`:'';
+  const dw=dupWordCount();
+  const ban2=dw?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:14px"><b>${dw} מילים מופיעות פעמיים באותו פרק</b><p class="sub" style="margin:4px 0 8px">אשאיר כל מילה פעם אחת, אחבר את התרגומים ואשמור את התוצאות שלך.</p><button class="pri" id="cdw">נקה כפילויות</button></div>`:'';
+  $('#list').innerHTML=ban+ban2+(out||`<p class="sub" style="padding:14px 0">${words.length?'אין תוצאות.':'עוד אין מילים. העלה ספר, צלם עמוד או הוסף מילה למעלה.'}</p>`);
+  if(view==='learn'&&(!learn||learn.done))renderLearn();
+  if($('#mrg'))$('#mrg').onclick=mergeDups;if($('#cdw'))$('#cdw').onclick=cleanDupWords;
+}
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b||b.closest('.cfm,.splitF'))return;
+  if(b.dataset.delch!=null){const c=window._chs[+b.dataset.delch],g=b.closest('.grp'),list=words.filter(w=>chOf(w)===c);
+    confirmIn(g,`למחוק את הפרק "${c}" ואת כל ${list.length} המילים שבו?`,'מחק פרק',()=>{
+      const back=list.slice();back.forEach(w=>{words.splice(words.indexOf(w),1);del(w.id)});
+      lastDel={many:back};renderList();if(!quiz||quiz.done)renderQuiz();toast(`הפרק "${c}" נמחק`,true)});return}
+  if(b.dataset.ren!=null){const old=window._chs[+b.dataset.ren],g=b.closest('.grp');
+    g.innerHTML=`<input type="text" value="${esc(old===NOCH?'':old)}" style="flex:1;min-height:42px;border:2px solid var(--blue);border-radius:10px;padding:0 10px;background:transparent"><button class="pri">שמור</button>`;
+    const inp=g.querySelector('input');inp.focus();inp.select();
+    const save=()=>{const v=inp.value.trim();if(v&&v!==old){const ex=chapters().find(([c])=>c.toLowerCase()===v.toLowerCase());mergeInto([old],ex?ex[0]:v);toast(ex?'הפרקים אוחדו':'שם הפרק עודכן',false)}renderList();if(!quiz||quiz.done)renderQuiz()};
+    g.querySelector('button').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')renderList()};return}
+  if(b.dataset.quiz!=null){st.chs=[window._chs[+b.dataset.quiz]];ls.set(SET,st);tab('quiz');start();return}
+  const id=b.closest('li').dataset.id;const w=words.find(x=>x.id===id);if(!w)return;
+  if(b.dataset.a==='say')speak(w.en);
+  if(b.dataset.a==='edit'){editId=w.id;$('#aEn').value=w.en;$('#aHe').value=w.he;$('#aCh').value=w.ch||'';$('#addB').textContent='שמור';$('#aEn').focus();$('#addMsg').textContent='ערוך (אפשר גם להעביר פרק) ולחץ "שמור".'}
+  if(b.dataset.a==='split'){const li=b.closest('li');const old=li.parentNode.querySelector('.splitF');if(old)old.remove();
+    const f=document.createElement('li');f.className='splitF';f.style.cssText='display:block;background:color-mix(in srgb,var(--hl) 18%,transparent);border-radius:12px;padding:10px;margin:6px 0';
+    const cur=chOf(w),later=words.filter(x=>chOf(x)===cur),from=later.indexOf(w),n=later.length-from;
+    f.innerHTML=`<b>להעביר את "<span class="ltr"></span>" ועוד ${n-1} מילים שאחריה לפרק:</b>
+      <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" list="chList" placeholder="למשל: Unit 2" style="flex:1;min-height:44px;border:2px solid var(--blue);border-radius:10px;padding:0 10px;background:var(--paper)"><button class="pri">העבר</button><button class="chip">ביטול</button></div>`;
+    f.querySelector('.ltr').textContent=w.en;li.after(f);const inp=f.querySelector('input');
+    const m=cur.match(/\d+/);inp.value=m?cur.replace(/\d+/,String(+m[0]+1)):'';inp.focus();inp.select();
+    const [ok,no]=f.querySelectorAll('button');
+    const go=()=>{const v=inp.value.trim();if(!v||v===cur){inp.focus();return}
+      const ex=chapters().find(([c])=>c.toLowerCase()===v.toLowerCase()||chKey(c)===chKey(v));const target=ex?ex[0]:v;
+      later.slice(from).forEach(x=>{x.ch=target===NOCH?'':target;put(x)});dedupeChapter(target);
+      renderList();if(!quiz||quiz.done)renderQuiz();toast(`הועברו ${n} מילים ל"${target}"`,false)};
+    ok.onclick=go;no.onclick=()=>f.remove();inp.onkeydown=e=>{if(e.key==='Enter')go();if(e.key==='Escape')f.remove()};return}
+  if(b.dataset.a==='del'){const i=words.indexOf(w);words.splice(i,1);del(id);lastDel={w,i};renderList();toast(`"${w.en}" נמחקה`,true)}};
+function confirmIn(host,text,yes,onYes){const old=host.querySelector('.cfm');if(old){old.remove();return}
+  const d=document.createElement('div');d.className='cfm';d.style.cssText='flex-basis:100%;width:100%;background:color-mix(in srgb,var(--red) 12%,transparent);border:2px solid var(--red);border-radius:12px;padding:10px;margin-top:8px';
+  d.innerHTML='<b></b><div class="row" style="margin-top:8px"><button class="pri" style="background:var(--red);color:#fff"></button><button class="chip">ביטול</button></div>';
+  d.querySelector('b').textContent=text;const [y,n]=d.querySelectorAll('button');y.textContent=yes;
+  y.onclick=()=>{d.remove();onYes()};n.onclick=()=>d.remove();host.appendChild(d);y.focus()}
+function toast(m,undo){$('#tMsg').textContent=m;$('#undo').style.display=undo?'':'none';$('#toast').style.display='flex';clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').style.display='none',5000)}
+$('#undo').onclick=()=>{if(lastDel&&lastDel.many){lastDel.many.forEach(w=>{words.push(w);put(w)});words.sort((a,b)=>(a.t||0)-(b.t||0));saveLocal();lastDel=null;renderList();if(!quiz||quiz.done)renderQuiz()}else if(lastDel){words.splice(lastDel.i,0,lastDel.w);put(lastDel.w);lastDel=null;renderList()}$('#toast').style.display='none'};
+
+/* ---------- book / photo import ---------- */
+const rev=$('#rev');let found=[],ctrl=null,pdfDoc=null;
+const PROMPT=(from,prev)=>`You are reading ${from} of an English vocabulary book or worksheet for Hebrew-speaking students.
+Chapters usually begin with a table of English words and their Hebrew translations. Extract ONLY words that appear in vocabulary tables or word lists (an English word or short phrase with its translation). Ignore reading passages, exercises, instructions, example sentences, page numbers.
+For every word give the chapter it belongs to, written as printed (e.g. "Unit 3", "Chapter 3 - Animals", "פרק 3"). Chapter names already used: ${JSON.stringify(known())}. If a heading belongs to one of these chapters, write exactly that name (same spelling and case), never a variation.
+The pages before these ended in chapter: "${prev||''}" — words that come before any new chapter heading belong to it (if that is empty and no heading is visible, use "").
+Copy Hebrew translations exactly as printed. If a word has no Hebrew translation printed, write a short common Hebrew translation (up to 3 meanings separated by ", ") and set "guessed": true. Keep verbs as written (e.g. "to borrow").
+IMPORTANT: a new chapter often starts with a title page or heading that has no word table; the table may come on the next page. Always report the last chapter heading visible on these pages in "last_chapter", even when there are no words. Words that come after a new chapter heading belong to the NEW chapter, never to the previous one.
+Answer with JSON only: {"last_chapter":"...","words":[{"ch":"...","en":"...","he":"...","guessed":false}]}. If these pages have no vocabulary table, "words" is []. If no chapter heading is visible, "last_chapter" is "".`;
+function toBlob(c){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(),'image/jpeg',.85))}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);toBlob(c).then(res,rej)};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function pdfjs(){if(window.pdfjsLib)return window.pdfjsLib;const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  await loadScript(base+'pdf.min.js');await loadScript(base+'pdf.worker.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';return window.pdfjsLib}
+async function renderPage(n){const p=await pdfDoc.getPage(n);const v=p.getViewport({scale:1});const k=Math.min(2.5,1600/Math.max(v.width,v.height));const vp=p.getViewport({scale:k});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return toBlob(c)}
+function parsePages(s,max){const set=new Set();s.split(/[,\s]+/).forEach(t=>{const m=t.match(/^(\d+)(?:-(\d+))?$/);if(!m)return;let a=+m[1],b=+(m[2]||m[1]);if(a>b)[a,b]=[b,a];for(let i=Math.max(1,a);i<=Math.min(max,b);i++)set.add(i)});return [...set].sort((a,b)=>a-b)}
+const closeBtn=t=>{rev.innerHTML=`<p style="margin:0">${t}</p><button class="chip" id="rx" style="margin-top:8px">סגור</button>`;$('#rx').onclick=()=>rev.style.display='none'};
+const errMsg=e=>e&&e.code==='rate_limited'?'יותר מדי בקשות ברצף.':e&&e.code==='not_granted'?'אין הרשאה לזיהוי תמונות.':'לא הצלחתי לקרוא חלק מהעמודים.';
+
+$('#pic').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length||!sampler)return;
+  rev.style.display='block';found=[];
+  const pdf=files.find(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
+  if(pdf){rev.innerHTML='<span class="spin"></span>פותח את הספר...';
+    try{const lib=await pdfjs();pdfDoc=await lib.getDocument({data:await pdf.arrayBuffer()}).promise}catch(err){closeBtn('לא הצלחתי לפתוח את קובץ ה-PDF.');return}
+    const N=pdfDoc.numPages;
+    rev.innerHTML=`<b>הספר נפתח — ${N} עמודים</b>
+      <p class="sub" style="margin:6px 0 10px">אם אתה יודע באילו עמודים נמצאות טבלאות המילים, כתוב אותם — זה הרבה יותר מהיר. אחרת אסרוק את כל הספר.</p>
+      <input type="text" id="pg" class="ltr" value="1-${N}" placeholder="5, 23-24, 41">
+      <div class="row" style="margin-top:10px"><button class="pri" id="go">התחל סריקה</button><button class="chip" id="rx">ביטול</button></div>`;
+    $('#rx').onclick=()=>{rev.style.display='none';pdfDoc=null};
+    $('#go').onclick=()=>{const pages=parsePages($('#pg').value,N);if(!pages.length){$('#pg').focus();return}
+      const batches=[];const BS=Math.min(3,imgMax);for(let i=0;i<pages.length;i+=BS)batches.push(pages.slice(i,i+BS));
+      scan(batches.map(b=>({label:b.length>1?`עמודים ${b[0]}–${b[b.length-1]}`:`עמוד ${b[0]}`,from:`pages ${b.join(', ')}`,get:()=>Promise.all(b.map(renderPage))})))};
+    return}
+  const imgs=files.filter(f=>f.type.startsWith('image/'));const batches=[];
+  const BS=Math.min(3,imgMax);for(let i=0;i<imgs.length;i+=BS){const b=imgs.slice(i,i+BS);batches.push({label:`תמונות ${i+1}–${i+b.length}`,from:b.length>1?'photos of consecutive pages':'a photo of a page',get:()=>Promise.all(b.map(shrink))})}
+  scan(batches);
+};
+function known(){return [...new Set([...chapters().map(c=>c[0]).filter(c=>c!==NOCH),...found.map(w=>w.ch).filter(c=>c!==NOCH)])].slice(0,80)}
+function canon(ch){if(!ch)return ch;const k=chKey(ch);const hit=known().find(c=>chKey(c)===k);return hit||ch}
+async function scan(batches){
+  ctrl={stop:false};let prev=$('#aCh').value.trim(),fails=0;
+  for(let i=0;i<batches.length&&!ctrl.stop;i++){
+    rev.innerHTML=`<b><span class="spin"></span>סורק ${esc(batches[i].label)}</b><div class="pbar"><i style="width:${i/batches.length*100}%"></i></div>
+      <p class="sub">${i+1} מתוך ${batches.length} · נמצאו עד עכשיו ${found.length} מילים</p><button class="chip" id="stop" style="margin-top:8px">עצור והצג מה שנמצא</button>`;
+    $('#stop').onclick=()=>{ctrl.stop=true;$('#stop').disabled=true;$('#stop').textContent='עוצר...'};
+    let tries=0;
+    while(true){try{
+      const imgs=await batches[i].get();
+      const out=await sampler.json(PROMPT(batches[i].from,prev),{images:imgs,modelTier:'default'});
+      const arr=(out&&Array.isArray(out.words)?out.words:[]).filter(w=>w&&typeof w.en==='string'&&w.en.trim());
+      const lastCh=out&&typeof out.last_chapter==='string'?canon(out.last_chapter.trim()):'';
+      arr.forEach(w=>{const ch=canon(String(w.ch||'').trim())||prev;if(ch)prev=ch;
+        found.push({en:w.en.trim(),he:String(w.he||'').trim(),ch:ch||NOCH,g:!!w.guessed})});
+      if(lastCh)prev=lastCh;
+      break;
+    }catch(err){
+      if(err&&err.code==='not_granted'){closeBtn(errMsg(err));return}
+      if(err&&err.code==='rate_limited'&&tries<3&&!ctrl.stop){tries++;
+        rev.querySelector('.sub').textContent=`הגבלת קצב — ממתין ${20*tries} שניות וממשיך...`;await new Promise(r=>setTimeout(r,20000*tries));continue}
+      fails++;break;
+    }}
+  }
+  showRev(fails);
+}
+function showRev(fails){
+  if(!found.length){closeBtn(fails?errMsg()+' נסה שוב, או צילום חד יותר.':'לא מצאתי טבלאות מילים. נסה צילום חד וקרוב יותר, או עמודים אחרים.');return}
+  const seen=new Set();found.forEach(w=>{const ek=enKey(w.en)||w.en.toLowerCase(),k=ek+'|'+chKey(w.ch);w.dup=seen.has(k)||words.some(x=>(enKey(x.en)||x.en.toLowerCase())===ek&&chKey(chOf(x))===chKey(w.ch));w.on=!w.dup;seen.add(k)});
+  const groups=[...new Set(found.map(w=>w.ch))];
+  rev.innerHTML=`<b>מצאתי ${found.length} מילים ב-${groups.length} פרקים</b>
+    <p class="sub" style="margin-top:4px">בדוק ותקן לפני שמוסיפים. אפשר לשנות שם פרק. ${found.some(w=>w.g)?'תרגומים במסגרת מקווקוות הוספתי בעצמי.':''}${fails?` (${fails} קבוצות עמודים לא נקראו)`:''}</p>
+    ${groups.map((g,gi)=>{const ws=found.map((w,i)=>[w,i]).filter(([w])=>w.ch===g);
+      return `<details ${groups.length<=3?'open':''}><summary><input type="checkbox" data-g="${gi}" ${ws.some(([w])=>w.on)?'checked':''} aria-label="כל הפרק"><b style="flex:1">${esc(g)}</b><span class="sub">${ws.length} מילים ▾</span></summary>
+      <label class="sub" style="display:block;margin-top:8px">שם הפרק<input type="text" data-gn="${gi}" value="${esc(g)}" style="font-weight:700;margin-top:4px"></label>
+      <ul>${ws.map(([w,i])=>`<li><input type="checkbox" data-i="${i}" ${w.on?'checked':''} aria-label="לכלול"><input type="text" class="ltr" data-i="${i}" data-f="en" value="${esc(w.en)}"><input type="text" data-i="${i}" data-f="he" value="${esc(w.he)}" class="${w.g?'g':''}" placeholder="תרגום"></li>`).join('')}</ul></details>`}).join('')}
+    <div class="row" style="margin-top:12px"><button class="pri" id="revOk">הוסף מילים מסומנות</button><button class="chip" id="revNo">ביטול</button></div>`;
+  rev.querySelectorAll('summary input').forEach(i=>i.onclick=e=>e.stopPropagation());
+  rev.querySelectorAll('input').forEach(i=>i.oninput=i.onchange=()=>{
+    if(i.dataset.g!=null){const g=groups[+i.dataset.g];found.forEach((w,j)=>{if(w.ch===g){w.on=i.checked&&!w.dup;const cb=rev.querySelector(`li input[type=checkbox][data-i="${j}"]`);if(cb)cb.checked=w.on}})}
+    else if(i.dataset.gn!=null){const g=groups[+i.dataset.gn];found.forEach(w=>{if(w.ch===g)w.ch2=i.value})}
+    else{const w=found[+i.dataset.i];if(i.type==='checkbox')w.on=i.checked;else w[i.dataset.f]=i.value}});
+  $('#revNo').onclick=()=>{rev.style.display='none';found=[]};
+  $('#revOk').onclick=()=>{let n=0;found.forEach(w=>{if(w.on&&addWord(w.en,w.he,w.ch2??w.ch)===true)n++});found=[];rev.style.display='none';
+    $('#addMsg').textContent=n?`נוספו ${n} מילים.`:'לא נוספו מילים חדשות.';renderList();renderQuiz();
+    if(n){$('#bakMsg').innerHTML='<b style="color:var(--blue)">כדאי לשמור עכשיו את הספר לקובץ, כדי שלא תצטרך לסרוק שוב ↑</b>';$('#sav').scrollIntoView({block:'center',behavior:'smooth'})}};
+}
+
+/* ---------- bagrut exams ---------- */
+let exams=Object.assign({file:'',pages:0,items:[]},ls.get('vq-exams',{}));
+let exPdf=null,exBytes=null,exCtl=null;
+const SEAS={winter:'חורף',spring:'אביב',summer:'קיץ',special:'מועד מיוחד'},SORD={winter:1,spring:2,summer:3,special:4};
+const exKey=x=>(+x.year||0)*100+(SORD[x.season]||5)*10+(x.moed==='ב'?2:1)+(x.kind==='answers'?.5:0);
+const PART={reading:'טקסט',writing:'קטע כתיבה'};
+const exTitle=x=>[(x.kind==='answers'?'פתרונות · ':'')+(SEAS[x.season]||''),x.year||'',x.moed?'מועד '+x.moed:'',x.code?'שאלון '+x.code:'',x.label||''].filter(Boolean).join(' · ')||'בחינה';
+/* answer keys and check results are kept in their own small documents, one per part */
+function saveX(p){ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_x_'+p.id).set({key:p.key||null,check:p.check||null})).catch(()=>{})}
+function saveExams(){ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_exams').set({file:exams.file,pages:exams.pages,items:exams.items.map(({key,check,...r})=>r),sort:exams.sort||'old',show:exams.show||'all',hideDone:!!exams.hideDone,join:exams.join!==false})).catch(()=>{})}
+async function pdflib(){if(window.PDFLib)return window.PDFLib;await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');return window.PDFLib}
+const EXPROMPT=k=>`You see ${k} consecutive page images from a book of Israeli English Bagrut exams (בחינות בגרות באנגלית). Number the images 1 to ${k} in the order given (ignore page numbers printed on the pages).
+For EACH image report which exam it belongs to, read from anything on that page: a cover page, a title, or the running header/footer that most Bagrut pages carry (e.g. "קיץ תשפ"ג, מס' 016582", "Summer 2023", "Module E", "שאלון").
+The book may ALSO contain other material between the exams (vocabulary units, word lists, practice exercises, games, intro pages). Those pages are NOT part of any exam.
+Fields per image:
+- img: the image number (1..${k})
+- in_exam: true if this page is part of a Bagrut exam paper or its answer key (exam header, exam reading text, exam questions, writing task); false for any other book content (vocabulary units, word lists and word exercises, practice activities, table of contents, intro, blank pages)
+- start: true if this page is the FIRST page of a new exam paper (its cover or opening page with the exam title/instructions); false for inner pages
+- answers: true if the page is part of an answer key / solutions section
+- year: Gregorian year, or 0 if not visible. Hebrew years: תשע"ו=2016, תשע"ז=2017, תשע"ח=2018, תשע"ט=2019, תש"ף=2020, תשפ"א=2021, תשפ"ב=2022, תשפ"ג=2023, תשפ"ד=2024, תשפ"ה=2025, תשפ"ו=2026
+- season: "winter", "spring", "summer", "special" or "" if not visible
+- moed: "א", "ב" or ""
+- code: questionnaire number digits (e.g. "016582") or ""
+- label: module name like "Module E", or ""
+- part: "reading" if the page belongs to a reading comprehension part (a reading text/passage and its questions), "writing" if it belongs to a writing task (e.g. write a letter/essay/paragraph, a written-expression section), "" if neither or unclear (cover page, instructions only). Judge each page by its own content.
+- new_part: true if a NEW reading text (a new passage with its own title, e.g. "Text 2" / "PART II") or a new writing task BEGINS on this page; otherwise false.
+Leave a field empty when it is not printed on that page; do not guess from other pages.
+Answer with JSON only: {"pages":[{"img":1,"start":true,"answers":false,"year":2023,"season":"summer","moed":"א","code":"016582","label":"Module E","part":"reading","new_part":true,"in_exam":true}]} — exactly one entry per image.`;
+async function exRender(n,max){const p=await exPdf.getPage(n);const v=p.getViewport({scale:1});const k=Math.min(2,max/Math.max(v.width,v.height));const vp=p.getViewport({scale:k});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return toBlob(c)}
+const idb={open(){return new Promise((res,rej)=>{const r=indexedDB.open('vq-book',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async put(k,v){try{const d=await this.open();await new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}},
+  async get(k){try{const d=await this.open();return await new Promise((res,rej)=>{const r=d.transaction('f').objectStore('f').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){return null}},
+  async del(k){try{const d=await this.open();d.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}}};
+(async()=>{if(!exams.items.length)return;const b=await idb.get('book');if(!b||!b.bytes)return;
+  try{exBytes=b.bytes;const lib=await pdfjs();exPdf=await lib.getDocument({data:exBytes.slice(0)}).promise;if(view==='exams')renderExams()}catch(e){}})();
+$('#exFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const st0=$('#exStat');
+  st0.innerHTML='<span class="spin"></span>פותח את הקובץ...';
+  try{exBytes=await f.arrayBuffer();const lib=await pdfjs();exPdf=await lib.getDocument({data:exBytes.slice(0)}).promise;idb.put('book',{name:f.name,bytes:exBytes.slice(0)})}catch(err){st0.textContent='לא הצלחתי לפתוח את קובץ ה-PDF.';return}
+  const N=exPdf.numPages;
+  if(exams.items.length&&(exams.pages===N||pendingAct)&&(exams.file===f.name||pendingAct)){if(exams.pages!==N||exams.file!==f.name){exams.file=f.name;exams.pages=N;saveExams()}st0.innerHTML=`<b>✓ הספר נטען (${N} עמודים)</b> — אפשר להוריד בחינות. <button class="chip" id="exRe" style="margin-inline-start:6px">סרוק מחדש</button>`;$('#exRe').onclick=()=>exAsk(f,N);renderExams();const pa=pendingAct;pendingAct=null;if(pa)pa();return}
+  pendingAct=null;
+  exAsk(f,N)};
+function exAsk(f,N){const st0=$('#exStat');
+  st0.innerHTML=`<b>${esc(f.name)} — ${N} עמודים</b><p class="sub" style="margin:6px 0">אילו עמודים לסרוק? (אפשר להשאיר הכל)</p>
+    <input type="text" id="exPg" class="ltr" value="1-${N}" style="min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent;width:100%">
+    <div class="row" style="margin-top:10px"><button class="pri" id="exGo">מצא את הבחינות</button></div>`;
+  $('#exGo').onclick=()=>{const pages=parsePages($('#exPg').value,N);if(pages.length)exScan(f,N,pages)}}
+/* most Bagrut pages carry a printed header like "אנגלית, חורף תשע"ג, מס' 016108" — when the PDF has text, read it directly */
+const GEM={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ך':20,'ל':30,'מ':40,'ם':40,'נ':50,'ן':50,'ס':60,'ע':70,'פ':80,'ף':80,'צ':90,'ץ':90,'ק':100,'ר':200,'ש':300,'ת':400};
+function pageHeader(t){
+  t=t.replace(/[‎‏‪-‮]/g,'');
+  const m=t.match(/0?16\d{3}/);if(!m||!/אנגלית/.test(t))return null;
+  const w=t.slice(Math.max(0,m.index-140),m.index+140);if(!/אנגלית/.test(w))return null;
+  const y=w.match(/ת[א-ת]{0,2}["״׳'][א-ת]/);let year=0;
+  if(y)year=[...y[0]].reduce((a,c)=>a+(GEM[c]||0),0)+1240;
+  const yg=!year&&w.match(/\b(19|20)\d\d\b/);if(yg)year=+yg[0];
+  const mb=/מועד\s*ב/.test(w);
+  return {year,season:/חורף/.test(w)?'winter':/אביב/.test(w)?'spring':(/קיץ/.test(w)||mb)?'summer':'',moed:mb?'ב':'א',code:m[0].replace(/^0?/,'0')}
+}
+function textInfo(t){const clean=t.replace(/Page\s*\d+|\d+/g,'').replace(/\s+/g,'');
+  return {len:clean.length,hdr:pageHeader(t),writing:/WRITTEN PRESENTATION|Write\s+\d+\s*-\s*\d+\s+words/i.test(t),final:/final version/i.test(t)}}
+function segmentsByText(pages,ti){const out=[];let cur=null;const same=(a,b)=>a&&b&&a.year===b.year&&a.season===b.season&&a.moed===b.moed&&a.code===b.code;
+  pages.forEach(n=>{const x=ti.get(n);if(!x){cur=null;return}
+    if(cur&&cur.part==='writing'&&x.final&&!cur.fin){cur.to=n;cur.fin=1;return}
+    if(x.hdr){const part=x.writing?'writing':'reading';
+      if(cur&&cur.part===part&&same(cur,x.hdr)&&n===cur.to+1){cur.to=n;return}
+      cur={kind:'exam',...x.hdr,label:'',part,from:n,to:n};out.push(cur);return}
+    cur=null});
+  return out.map(({fin,...x})=>x)}
+async function exAI(list,onProg){const info=new Map();let fails=0,lastErr='';
+  const batches=[];for(let i=0;i<list.length;i+=imgMax)batches.push(list.slice(i,i+imgMax));
+  for(let i=0;i<batches.length&&!exCtl.stop;i++){const bt=batches[i];onProg(i,batches.length,bt);
+    let tries=0;
+    while(true){try{const imgs=await Promise.all(bt.map(n=>exRender(n,1300)));
+        const out=await sampler.json(EXPROMPT(bt.length),{images:imgs,modelTier:'default'});
+        const arr=out&&Array.isArray(out.pages)?out.pages:Array.isArray(out)?out:[];
+        arr.forEach((p,j)=>{let k=+p.img||+p.image||+p.index||0;if(!(k>=1&&k<=bt.length))k=arr.length===bt.length?j+1:0;if(!k)return;
+          info.set(bt[k-1],{start:!!p.start,answers:!!p.answers,year:+p.year||0,season:SEAS[p.season]?p.season:'',moed:p.moed==='ב'?'ב':p.moed==='א'?'א':'',code:String(p.code||'').replace(/[^\d]/g,'').slice(0,8),label:String(p.label||'').slice(0,40),part:PART[p.part]?p.part:'',np:!!p.new_part,ex:p.in_exam!==false})});
+        break}
+      catch(err){if(err&&err.code==='not_granted')throw err;
+        if(err&&err.code==='image_rejected'&&bt.length>1){imgMax=Math.max(1,Math.floor(bt.length/2));const rest=bt.splice(imgMax);batches.splice(i+1,0,rest);continue}
+        if(err&&err.code==='rate_limited'&&tries<3){tries++;await new Promise(r=>setTimeout(r,20000*tries));continue}
+        fails++;lastErr=(err&&(err.code||err.message))||'';break}}}
+  return {info,fails,lastErr}}
+async function exScan(f,N,pages){const st0=$('#exStat');exCtl={stop:false};
+  const prog=(t,i,n)=>{st0.innerHTML=`<b><span class="spin"></span>${t}</b><div class="pbar"><i style="width:${n?i/n*100:0}%"></i></div><button class="chip" id="exStop" style="margin-top:8px">עצור</button>`;$('#exStop').onclick=()=>{exCtl.stop=true;$('#exStop').disabled=true}};
+  /* 1) read the printed headers from the PDF's text */
+  const ti=new Map();let hdrs=0;
+  for(let i=0;i<pages.length&&!exCtl.stop;i++){const n=pages[i];if(i%10===0)prog(`קורא את הטקסט בעמודים... ${n} מתוך ${N}`,i,pages.length);
+    try{const t=(await (await exPdf.getPage(n)).getTextContent()).items.map(x=>x.str).join(' ');const x=textInfo(t);ti.set(n,x);if(x.hdr)hdrs++}catch(e){}}
+  let segs,fails=0,lastErr='';
+  try{
+    if(hdrs>=2){
+      /* 2) pages with almost no text are scans: read only those with Claude */
+      const low=pages.filter(n=>{const x=ti.get(n);return !x||x.len<40});
+      if(low.length&&sampler){const r=await exAI(low,(i,n,bt)=>prog(`קורא עמודים סרוקים (${bt[0]}${bt.length>1?'–'+bt[bt.length-1]:''})`,i,n));fails=r.fails;lastErr=r.lastErr;
+        r.info.forEach((a,n)=>{if(!a.ex){ti.set(n,{len:0,hdr:null,writing:false,final:false});return}
+          ti.set(n,{len:99,hdr:a.year||a.code?{year:a.year,season:a.season,moed:a.moed||'א',code:a.code||'016108'}:null,writing:a.part==='writing',final:a.part==='writing'&&!a.start})})}
+      segs=segmentsByText(pages,ti);
+    }else{
+      if(!sampler){st0.textContent='לא מצאתי כותרות של בחינות בטקסט של הקובץ (אולי הוא סרוק כתמונות). אפשר להוסיף בחינות ידנית למטה.';exams={file:f.name,pages:N,items:[]};saveExams();renderExams();return}
+      const r=await exAI(pages,(i,n,bt)=>prog(`קורא עמודים ${bt[0]}–${bt[bt.length-1]} מתוך ${N}`,i,n));fails=r.fails;lastErr=r.lastErr;
+      segs=segments(pages,r.info);
+    }
+  }catch(err){st0.textContent='אין הרשאה לזיהוי — אשר את הבקשה ונסה שוב.';return}
+  exams={file:f.name,pages:N,items:segs.map(x=>({...x,id:uid(),on:true}))};
+  saveExams();
+  const nt=segs.filter(x=>x.part==='reading').length,nw=segs.filter(x=>x.part==='writing').length,na=segs.filter(x=>x.kind==='answers').length;
+  st0.innerHTML=segs.length?`<b>✓ נמצאו ${segs.length} חלקים: ${nt} טקסטים, ${nw} קטעי כתיבה${na?`, ${na} פתרונות`:''}</b>${fails?` <span class="sub">(${fails} קבוצות עמודים לא נקראו)</span>`:''}<p class="sub" style="margin:4px 0 0">אפשר לתקן כל חלק עם ✎.</p>`
+    :`לא מצאתי בחינות${fails?` (${fails} קבוצות נכשלו${lastErr?': '+esc(String(lastErr).slice(0,60)):''})`:''}. אפשר להוסיף בחינות ידנית למטה.`;
+  renderExams();
+}
+function segments(pages,info){const out=[];let cur=null;
+  const id=x=>[x.year,x.season,x.moed,x.code,x.answers?1:0].join('|');
+  const known=x=>x&&(x.year||x.code||x.season);
+  pages.forEach(n=>{const x=info.get(n);
+    if(x&&x.ex===false){cur=null;return}  /* not an exam page: the current exam ends here */
+    if(x&&(known(x)||x.start||x.part)){
+      const fresh=!cur||(x.start&&!x.answers)||(known(x)&&cur.idk&&id(x)!==cur.idk&&!(x.answers&&cur.kind==='answers'&&!x.code&&!x.year))||(x.answers&&cur.kind!=='answers');
+      if(!fresh&&x.part&&cur.kind!=='answers'&&cur.part&&(x.part!==cur.part||(x.np&&n>cur.from))){cur={...cur,part:x.part,from:n,to:n};out.push(cur);return}
+      if(fresh){cur={kind:x.answers?'answers':'exam',year:x.year,season:x.season,moed:x.moed,code:x.code,label:x.label,part:x.answers?'':x.part||'',from:n,to:n,idk:known(x)?id(x):''};out.push(cur);return}
+      if(x.part&&!cur.part&&cur.kind!=='answers')cur.part=x.part;
+      if(known(x)&&!cur.idk){Object.assign(cur,{year:x.year||cur.year,season:x.season||cur.season,moed:x.moed||cur.moed,code:x.code||cur.code});cur.idk=id(x)}
+      if(x.label&&!cur.label)cur.label=x.label}
+    if(cur)cur.to=n});
+  /* a start page without details takes them from its next pages; drop tiny noise segments */
+  return out.filter(x=>x.to-x.from>=1||x.year||x.code).map(({idk,...x})=>x);
+}
+
+function renderExams(){const el=$('#exList');if(!el)return;
+  if(!exams.items.length){el.innerHTML='<p class="sub">עוד לא נסרק ספר בגרויות.</p>';return}
+  exams.sort=exams.sort||'old';
+  exams.show=exams.show||'all';
+  const all=exams.items.slice().sort((a,b)=>(exams.sort==='old'?1:-1)*(exKey(a)-exKey(b))||(a.part==='writing')-(b.part==='writing')||a.from-b.from);
+  const inShow=x=>exams.show==='all'||(exams.show==='answers'?x.kind==='answers':x.kind!=='answers'&&x.part===exams.show);
+  const cnt=k=>all.filter(x=>k==='answers'?x.kind==='answers':x.kind!=='answers'&&x.part===k);
+  /* in "all", a text and a writing task from the same Bagrut become one exam */
+  const sameExam=(a,b)=>a.kind!=='answers'&&b.kind!=='answers'&&a.year&&a.year===b.year&&a.season===b.season&&(a.moed||'א')===(b.moed||'א')&&a.code===b.code;
+  let entries=[];const used=new Set();const joinOn=exams.show==='all'&&exams.join!==false;
+  all.filter(inShow).forEach(x=>{if(used.has(x))return;
+    if(joinOn&&(x.part==='reading'||x.part==='writing')){const g=all.filter(y=>!used.has(y)&&sameExam(x,y)&&(y.part==='reading'||y.part==='writing'));
+      if(g.some(y=>y.part==='reading')&&g.some(y=>y.part==='writing')){g.sort((p,q)=>(p.part==='writing')-(q.part==='writing')||p.from-q.from);g.forEach(y=>used.add(y));entries.push({parts:g});return}}
+    used.add(x);entries.push({parts:[x]})});
+  const groupsExist=exams.show==='all'&&all.some(x=>x.part==='reading'&&all.some(y=>y.part==='writing'&&sameExam(x,y)));
+  const eDone=e=>e.parts.every(p=>p.done);
+  const scope=entries.length;const doneN=entries.filter(eDone).length;
+  entries=entries.filter(e=>!(exams.hideDone&&eDone(e)));
+  const flat=entries.flatMap(e=>e.parts);
+  const hasAns=flat.some(x=>x.kind==='answers');
+  const TAGR='<span class="ans-tag" style="background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)">',TAGW='<span class="ans-tag" style="background:color-mix(in srgb,#9b4dca 16%,transparent);color:light-dark(#7a2fa8,#d9a8ff)">';
+  el.innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:18px">${esc(exams.file)}</b>
+    <span class="row"><button class="chip" data-s="old" aria-pressed="${exams.sort==='old'}">מהישנה לחדשה</button><button class="chip" data-s="new" aria-pressed="${exams.sort==='new'}">מהחדשה לישנה</button></span></div>
+    <div class="row" style="margin-top:10px"><button class="chip" data-show="all" aria-pressed="${exams.show==='all'}">הכל<small>${all.length}</small></button>
+      ${cnt('reading').length?`<button class="chip" data-show="reading" aria-pressed="${exams.show==='reading'}">רק טקסטים<small>${cnt('reading').length}</small></button>`:''}
+      ${cnt('writing').length?`<button class="chip" data-show="writing" aria-pressed="${exams.show==='writing'}">רק כתיבה<small>${cnt('writing').length}</small></button>`:''}
+      ${cnt('answers').length?`<button class="chip" data-show="answers" aria-pressed="${exams.show==='answers'}">פתרונות<small>${cnt('answers').length}</small></button>`:''}</div>
+    <div class="row" style="margin-top:8px;gap:16px">
+      ${groupsExist?`<label class="row" style="gap:6px;font-size:14px;cursor:pointer"><input type="checkbox" id="exJoin" ${exams.join!==false?'checked':''}>חבר טקסט וכתיבה מאותה בגרות</label>`:''}
+      <label class="row" style="gap:6px;font-size:14px;cursor:pointer"><input type="checkbox" id="exHide" ${exams.hideDone?'checked':''}>הסתר מה שעשיתי</label></div>
+    <div style="margin-top:12px"><div class="sub" style="display:flex;justify-content:space-between"><span>עשית ${doneN} מתוך ${scope}</span><span>${scope?Math.round(doneN/scope*100):0}%</span></div><div class="pbar" style="margin:6px 0 0"><i style="width:${scope?doneN/scope*100:0}%;background:var(--ok)"></i></div></div>
+    ${!entries.length?`<p class="sub" style="margin-top:12px">${exams.hideDone&&scope?'כל הכבוד — עשית את כולם! 🎉':'אין פריטים להצגה.'}</p>`:''}
+    ${exPdf||flat.every(x=>x.asset)?'':`<p class="note" style="margin-top:8px">כדי לצפות ולהוריד, בחר את קובץ הספר למעלה (${esc(exams.file)}). הוא יישמר בדפדפן הזה לפעם הבאה.</p>`}
+    ${assetsNS&&exPdf&&flat.some(x=>!x.asset)?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:12px"><b>☁ לשמור את הבחינות בחשבון?</b><p class="sub" style="margin:4px 0 8px">כל בחינה תישמר כקובץ קטן, ותוכל לצפות בה ולהוריד אותה מכל מכשיר — בלי לבחור שוב את הספר.</p><button class="pri" id="exUp">שמור בחשבון</button> <span class="sub" id="exUpMsg"></span></div>`:''}
+    ${flat.length&&flat.every(x=>x.asset)?'<p class="sub" style="margin-top:8px">☁ הבחינות שמורות בחשבון — זמינות מכל מכשיר.</p>':''}
+    <ul class="exl">${entries.map((e,i)=>{const x=e.parts[0],grp=e.parts.length>1,dn=eDone(e),on=e.parts.every(p=>p.on);
+      const same=flat.filter(y=>y!==x&&y.part==='reading'&&sameExam(x,y));const ti=same.length?' '+(flat.filter(y=>y.part==='reading'&&sameExam(x,y)).indexOf(x)+1):'';
+      const tag=grp?`<span class="ans-tag" style="background:color-mix(in srgb,var(--hl) 35%,transparent);color:light-dark(#6b5200,var(--hl))">בגרות מלאה</span> ${e.parts.map(p=>p.part==='reading'?TAGR+'טקסט</span>':TAGW+'קטע כתיבה</span>').join(' + ')}`
+        :x.kind==='answers'?'<span class="ans-tag">פתרונות</span>':x.part==='reading'?TAGR+'טקסט'+ti+'</span>':x.part==='writing'?TAGW+'קטע כתיבה</span>':'';
+      const nP=e.parts.reduce((s,p)=>s+p.to-p.from+1,0);
+      const title=grp?exTitle({...x,part:'',kind:'exam'}):(x.custom||exTitle(x));
+      return `<li data-e="${i}" style="${dn?'opacity:.75':''}"><input type="checkbox" ${on?'checked':''} aria-label="לבחור להורדה"><div>${tag||dn?`<div>${tag}${dn?' <span class="ans-tag">✓ עשיתי</span>':''}</div>`:''}<div class="t"><span style="${dn?'text-decoration:line-through;text-decoration-color:var(--ok)':''}">${esc(title)}</span></div><div class="p">עמודים ${e.parts.map(p=>p.from+'–'+p.to).join(' + ')} · ${nP} עמ'</div></div>
+      <div class="a"><button class="chip" data-a="dn" aria-pressed="${dn}" style="${dn?'border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)':''}">${dn?'✓ עשיתי':'סמן שעשיתי'}</button>${grp?'':'<button class="chip" data-a="ed" aria-label="ערוך">✎</button>'}<button class="chip" data-a="vw">👁 צפה</button><button class="pri" data-a="dl">⬇ PDF</button>${sampler&&x.kind!=='answers'?`<button class="chip" data-a="ck" style="border-color:var(--blue);color:var(--blue)">📝 בדוק לי${e.parts.some(p=>p.check)?' ✓':''}</button>`:''}</div></li>`}).join('')}</ul>
+    <div class="row" style="margin-top:14px"><button class="pri" id="exAll" style="min-height:52px">⬇ הורד את המסומנות כקובץ אחד, לפי הסדר</button>
+      ${hasAns?'<button class="chip" id="exNoAns">בטל סימון פתרונות</button>':''}<button class="chip" id="exAdd">+ הוסף בחינה ידנית</button><button class="chip" id="exDel" style="color:var(--red)">🗑 מחק את הסריקה</button></div>
+    <p class="sub" id="exMsg" style="margin-top:8px">אחרי ההורדה פותחים את הקובץ ומדפיסים כרגיל.</p>`;
+  if($('#exJoin'))$('#exJoin').onchange=ev=>{exams.join=ev.target.checked;saveExams();renderExams()};
+  const its=flat;
+  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{exams.sort=b.dataset.s;saveExams();renderExams()});
+  el.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{exams.show=b.dataset.show;saveExams();renderExams()});
+  $('#exHide').onchange=e=>{exams.hideDone=e.target.checked;saveExams();renderExams()};
+  el.querySelectorAll('.exl li').forEach(li=>{const e=entries[+li.dataset.e],ps=e.parts,x=ps[0],grp=ps.length>1;
+    const fname=`${(grp?exTitle({...x,part:'',kind:'exam'}):exTitle(x)).replace(/ · /g,' ')}${grp?' - טקסט וכתיבה':''}.pdf`;
+    li.querySelector('input[type=checkbox]').onchange=ev=>{ps.forEach(p=>p.on=ev.target.checked);saveExams()};
+    li.querySelector('[data-a=vw]').onclick=()=>needBook(ps,()=>exView(ps,grp?exTitle({...x,part:'',kind:'exam'}):null));
+    const ck=li.querySelector('[data-a=ck]');if(ck)ck.onclick=()=>needBook(ps,()=>openCheck(ps));
+    li.querySelector('[data-a=dn]').onclick=()=>{const v=!ps.every(p=>p.done);ps.forEach(p=>{p.done=v;if(v)p.doneAt=today();else delete p.doneAt});saveExams();renderExams();if(v)toast('כל הכבוד! סומן שעשית',false)};
+    li.querySelector('[data-a=dl]').onclick=()=>needBook(ps,()=>exDownload(ps,fname));
+    if(!grp)li.querySelector('[data-a=ed]').onclick=()=>{if(li.querySelector('.ed'))return;const d=document.createElement('div');d.className='ed';
+      d.innerHTML=`<input type="text" placeholder="שם" aria-label="שם"><select aria-label="סוג"><option value="">בחינה שלמה</option><option value="reading">טקסט</option><option value="writing">קטע כתיבה</option><option value="answers">פתרונות</option></select><input type="number" min="1" max="${exams.pages}" aria-label="מעמוד"><input type="number" min="1" max="${exams.pages}" aria-label="עד עמוד"><span class="row" style="flex-wrap:nowrap"><button class="pri">שמור</button><button class="chip">מחק</button></span>`;
+      const [nm,fr,to]=d.querySelectorAll('input');const ty=d.querySelector('select');ty.value=x.kind==='answers'?'answers':x.part||'';nm.value=x.custom||exTitle(x);fr.value=x.from;to.value=x.to;li.appendChild(d);
+      const [ok,rm]=d.querySelectorAll('button');
+      ok.onclick=()=>{const a=Math.max(1,+fr.value|0),b=Math.min(exams.pages||9999,+to.value|0);if(!a||!b||b<a){to.focus();return}
+        if(x.from!==a||x.to!==b)delete x.asset;x.from=a;x.to=b;if(ty.value==='answers'){x.kind='answers';x.part=''}else{x.kind='exam';x.part=ty.value}const n=nm.value.trim();if(n&&n!==exTitle(x)){x.custom=n;const y=n.match(/(19|20)\d\d/);if(y)x.year=+y[0];if(/קיץ|summer/i.test(n))x.season='summer';else if(/חורף|winter/i.test(n))x.season='winter';else if(/אביב|spring/i.test(n))x.season='spring'}
+        saveExams();renderExams()};
+      rm.onclick=()=>{exams.items=exams.items.filter(i=>i!==x);saveExams();renderExams()}}});
+  if($('#exUp'))$('#exUp').onclick=exUpload;
+  $('#exAll').onclick=()=>{const sel=its.filter(x=>x.on);if(!sel.length){$('#exMsg').textContent='לא סומנה אף בחינה.';return}needBook(sel,()=>exDownload(sel,`בגרויות באנגלית - ${sel.length} בחינות.pdf`))};
+  if($('#exNoAns'))$('#exNoAns').onclick=()=>{exams.items.forEach(x=>{if(x.kind==='answers')x.on=false});saveExams();renderExams()};
+  $('#exDel').onclick=()=>confirmIn($('#exDel').closest('.row'),`למחוק את סריקת ספר הבגרויות (${exams.items.length} בחינות)${exams.items.some(x=>x.asset)?', כולל הבחינות ששמרת בחשבון':''}? הספר עצמו במכשיר שלך לא יימחק.`,'מחק סריקה',async()=>{
+    const ids=exams.items.map(x=>x.asset).filter(Boolean);if(col)exams.items.forEach(x=>{if(x.key||x.check)Promise.resolve(col.doc('_x_'+x.id).delete()).catch(()=>{})});
+    exams={file:'',pages:0,items:[]};exPdf=null;exBytes=null;ls.set('vq-exams',exams);idb.del('book');
+    if(col)Promise.resolve(col.doc('_exams').delete()).catch(()=>{});
+    if(assetsNS)for(const id of ids){try{await assetsNS.delete(id)}catch(e){}}
+    $('#exStat').innerHTML='';renderExams();toast('סריקת הבגרויות נמחקה',false)});
+  $('#exAdd').onclick=()=>{exams.items.push({id:uid(),kind:'exam',year:0,season:'',moed:'',code:'',label:'',custom:'בחינה חדשה',from:1,to:1,on:true});exams._edit=exams.items[exams.items.length-1].id;saveExams();renderExams()};
+  if(exams._edit){const id=exams._edit;delete exams._edit;const li=[...el.querySelectorAll('.exl li')].find(l=>entries[+l.dataset.e].parts[0].id===id);if(li){li.querySelector('[data-a=ed]').click();li.scrollIntoView({block:'center'})}}
+}
+/* keep each exam as its own small PDF in the account, so any device can open it */
+let assetsNS=null;(async()=>{try{if(window.claude&&claude.use){assetsNS=await claude.use('assets');if(assetsNS&&view==='exams')renderExams()}}catch(e){}})();
+async function exUpload(){const b=$('#exUp'),m=$('#exUpMsg');if(!assetsNS||!exBytes)return;b.disabled=true;
+  const todo=exams.items.filter(x=>!x.asset);let ok=0,bad=0;
+  for(const x of todo){m.textContent=`שומר ${ok+bad+1} מתוך ${todo.length}...`;
+    try{const bytes=await examBytes([x]);const r=await assetsNS.upload(new Blob([bytes],{type:'application/pdf'}));x.asset=r.id;ok++;saveExams()}catch(e){bad++}}
+  renderExams();const mm=$('#exMsg');if(mm)mm.textContent=bad?`נשמרו ${ok} בחינות, ${bad} נכשלו — אפשר ללחוץ שוב.`:`✓ ${ok} בחינות נשמרו בחשבון.`}
+/* the book file is needed (unless the exam is saved in the account): ask for it, then carry on */
+let pendingAct=null;
+function needBook(list,act){
+  if(exPdf||list.every(x=>x.asset)){act();return}
+  pendingAct=act;toast('בחר את קובץ ספר הבגרויות — ואז הבחינה תיפתח',false);
+  const st0=$('#exStat');if(st0)st0.innerHTML='<b style="color:var(--blue)">בחר את קובץ ספר הבגרויות (אותו PDF) כדי לצפות ולהוריד ↑</b>';
+  $('#exFile').click();
+}
+/* view an exam inside the app, page by page */
+const assetDocs=new Map();
+async function examDoc(x){
+  if(exPdf){const pages=[];for(let p=x.from;p<=Math.min(x.to,exPdf.numPages);p++)pages.push(p);return {doc:exPdf,pages}}
+  if(!x.asset)return null;
+  let d=assetDocs.get(x.asset);
+  if(!d){const r=await fetch('/_blob/'+encodeURIComponent(x.asset));if(!r.ok)throw new Error('fetch');const buf=await r.arrayBuffer();const lib=await pdfjs();d=await lib.getDocument({data:buf}).promise;assetDocs.set(x.asset,d)}
+  return {doc:d,pages:[...Array(d.numPages)].map((_,i)=>i+1)}}
+async function exView(arg,gTitle){const list=Array.isArray(arg)?arg:[arg],x=list[0],m=$('#exMsg');const pages=[];
+  try{if(!exPdf&&m)m.innerHTML='<span class="spin"></span>טוען את הבחינה...';
+    for(const p of list){const ed=await examDoc(p);if(!ed){if(m)m.textContent='בחר שוב את קובץ הספר למעלה.';return}ed.pages.forEach(n=>pages.push({src:ed.doc,n,part:p.part}))}}
+  catch(e){if(m)m.textContent='לא הצלחתי לטעון את הבחינה.';return}
+  if(m)m.textContent='';
+  const title=gTitle||x.custom||exTitle(x);
+  const v=document.createElement('div');v.className='viewer';v.setAttribute('role','dialog');v.setAttribute('aria-label',title);
+  v.innerHTML=`<div class="vh"><button id="vx" aria-label="סגור">✕ סגור</button><b></b><button id="vzo" aria-label="הקטן">−</button><button id="vzi" aria-label="הגדל">+</button><button id="vdl">⬇</button></div>
+    <div class="vb">${pages.map((p,i)=>`${list.length>1&&(i===0||pages[i-1].part!==p.part)?`<div style="color:#fff;font-weight:700;width:100%;max-width:900px">${p.part==='writing'?'קטע כתיבה':'טקסט'}</div>`:''}<div class="pg" data-i="${i}" style="aspect-ratio:1/1.414"><span>עמוד ${i+1}</span></div>`).join('')}</div>`;
+  v.querySelector('b').textContent=`${title} · ${pages.length} עמ'`;
+  document.body.appendChild(v);document.body.style.overflow='hidden';
+  const vb=v.querySelector('.vb');let zoom=1;const done=new Map();
+  const setW=()=>v.querySelectorAll('.pg').forEach(d=>d.style.maxWidth=Math.round(900*zoom)+'px');setW();
+  async function draw(d){const P=pages[+d.dataset.i],key=d.dataset.i+'@'+zoom;if(done.get(d)===key)return;done.set(d,key);
+    try{const pg=await P.src.getPage(P.n),v1=pg.getViewport({scale:1});d.style.aspectRatio=`${v1.width}/${v1.height}`;
+      const w=Math.min(d.clientWidth||600,1800)*Math.min(2,window.devicePixelRatio||1),vp=pg.getViewport({scale:w/v1.width});
+      const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(done.get(d)!==key)return;d.innerHTML='';d.appendChild(c)}catch(e){d.querySelector('span')&&(d.querySelector('span').textContent='לא הצלחתי להציג את העמוד')}}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)draw(e.target)}),{root:vb,rootMargin:'600px 0px'});
+  v.querySelectorAll('.pg').forEach(d=>io.observe(d));
+  const close=()=>{io.disconnect();v.remove();document.body.style.overflow='';document.removeEventListener('keydown',esc1)};
+  const esc1=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc1);
+  v.querySelector('#vx').onclick=close;
+  const rezoom=z=>{zoom=Math.max(.6,Math.min(2.5,z));setW();v.querySelectorAll('.pg').forEach(d=>{const r=d.getBoundingClientRect();if(r.bottom>-600&&r.top<innerHeight+600)draw(d)})};
+  v.querySelector('#vzi').onclick=()=>rezoom(zoom*1.25);v.querySelector('#vzo').onclick=()=>rezoom(zoom/1.25);
+  v.querySelector('#vdl').onclick=()=>{close();exDownload(list,`${title.replace(/ · /g,' ')}.pdf`)};
+  v.querySelector('#vx').focus();
+}
+/* ---------- check my answers: photograph the solved text or writing task, Claude marks it ---------- */
+const RUBRIC=`Bagrut English writing (Modules F/G, 40 points). Judge like an experienced Bagrut examiner:
+- Content (task fulfilment): answers ALL parts of the task, relevant ideas, clear opinion/position, developed with reasons and examples, appropriate for the audience and text type.
+- Organization: introduction, body and conclusion; paragraphs; logical order; linking words.
+- Language: range and accuracy of vocabulary and grammar (tenses, agreement, word order, prepositions, articles), sentence variety.
+- Mechanics: spelling, punctuation, capital letters.
+- Length: about 120-140 words is expected for Module F/G; much shorter or longer loses points.`;
+async function partImages(p,max){const ed=await examDoc(p);if(!ed)throw {code:'nofile'};const out=[];
+  for(const n of ed.pages.slice(0,max)){const pg=await ed.doc.getPage(n);const v=pg.getViewport({scale:1});const k=Math.min(2.2,1500/Math.max(v.width,v.height));const vp=pg.getViewport({scale:k});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(await toBlob(c))}
+  return out}
+/* step 1 (once per part, then saved): read the exam itself */
+async function examKey(p){
+  if(p.key)return p.key;
+  const imgs=await partImages(p,imgMax);
+  const k=p.part==='writing'
+    ?await sampler.json(`These images are the writing task page(s) of an Israeli English Bagrut exam (Module F/G). Copy the writing task exactly: the instructions, the topic/question, the text type and audience, and the required length. Answer with JSON only: {"task":"...","words":"120-140"}`,{images:imgs,modelTier:'default'})
+    :await sampler.json(`These images are the pages of the reading comprehension part of an Israeli English Bagrut exam (Module F/G): a reading text followed by questions. Read the text carefully and work out the correct answer to EVERY question, as the official answer key would.
+Answer with JSON only: {"title":"text title","questions":[{"n":"1","q":"question as printed","type":"mc|open|two","options":["(i) ...","(ii) ..."],"answer":"the correct option number(s) and/or a model answer, short","accept":"what else counts as correct, key words that must appear","lines":"line numbers in the text that prove it","points":7}]}
+Keep every question in order, including sub-questions. For multiple choice give the correct option number exactly as printed (e.g. "(iii)").`,{images:imgs,modelTier:'default'});
+  if(!k||(p.part==='writing'?!k.task:!Array.isArray(k.questions)||!k.questions.length))throw {code:'nokey'};
+  p.key=k;saveX(p);return k}
+/* step 2: mark the student's photographed answers */
+async function gradeIt(p,key,photos){
+  if(p.part==='writing')return sampler.json(`You are an experienced Israeli Bagrut English examiner marking a student's writing (Module F/G). The images are photos of the student's handwritten or typed answer.
+THE TASK:
+${key.task}
+Required length: ${key.words||'120-140'} words.
+${RUBRIC}
+Read the student's text (transcribe it faithfully, keeping their mistakes). Then mark it. Be honest and specific, encouraging but not inflated.
+Write all feedback in simple HEBREW (the student is a Hebrew-speaking high-school student); quote English words/sentences from their text in English.
+Answer with JSON only:
+{"transcript":"...","words":123,"score":28,"max":40,
+ "criteria":[{"name":"תוכן","score":12,"max":16,"note":"..."},{"name":"ארגון","score":6,"max":8,"note":"..."},{"name":"שפה","score":8,"max":12,"note":"..."},{"name":"איות ופיסוק","score":2,"max":4,"note":"..."}],
+ "good":["what they did well, in Hebrew"],
+ "mistakes":[{"wrong":"exact words from their text","right":"corrected English","why":"short Hebrew explanation"}],
+ "tips":["2-4 concrete Hebrew tips to raise the grade"],
+ "better":"one or two sentences of their text rewritten at a higher level (English)"}
+If the photos show no writing, answer {"error":"no_text"}.`,{images:photos,modelTier:'default'});
+  return sampler.json(`You are an experienced Israeli Bagrut English examiner marking a student's answers to a reading comprehension part (Module F/G). The images are photos of the student's answers (circled options, ticks, written answers), possibly on the exam pages themselves.
+THE QUESTIONS AND THE ANSWER KEY:
+${JSON.stringify(key.questions)}
+For EACH question in the key: read what the student answered (copy it), decide if it is correct, partly correct or wrong, award points like a Bagrut examiner (open answers: right idea and information from the text counts even with small language mistakes; copying the wrong part of the text, or missing a required element, loses points), and explain in simple HEBREW why. When wrong, give the correct answer and say where in the text it is (line numbers).
+If an answer is not visible in the photos, mark status "missing".
+Answer with JSON only:
+{"score":70,"max":100,"items":[{"n":"1","student":"(ii)","status":"ok|partial|wrong|missing","got":7,"points":7,"correct":"(ii)","note":"Hebrew explanation"}],"summary":"2-3 Hebrew sentences: what went well and what to practise"}
+If the photos show no answers at all, answer {"error":"no_answers"}.`,{images:photos,modelTier:'default'})}
+function openCheck(ps){
+  const parts=ps.filter(p=>p.part==='reading'||p.part==='writing');if(!parts.length)return;
+  let cur=parts[0],photos=[],busy=false,ctl={stop:false};
+  const w=document.createElement('div');w.className='chk';w.setAttribute('role','dialog');
+  w.innerHTML='<div class="box"></div>';document.body.appendChild(w);document.body.style.overflow='hidden';
+  const box=w.querySelector('.box');
+  const close=()=>{ctl.stop=true;photos.forEach(f=>URL.revokeObjectURL(f.u));w.remove();document.body.style.overflow='';renderExams()};
+  w.onclick=e=>{if(e.target===w&&!busy)close()};
+  const head=()=>`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>📝 בדיקת ${cur.part==='writing'?'קטע הכתיבה':'הטקסט'}</h2><p class="sub">${esc(exTitle({...cur,part:'',kind:'exam'}))}</p></div><button class="chip" id="ckx" aria-label="סגור">✕</button></div>
+    ${parts.length>1?`<div class="row" style="margin:10px 0">${parts.map((p,i)=>`<button class="chip" data-pp="${i}" aria-pressed="${p===cur}">${p.part==='writing'?'קטע כתיבה':'טקסט'}${p.check?' ✓':''}</button>`).join('')}</div>`:''}`;
+  function bindHead(){box.querySelector('#ckx').onclick=()=>{if(!busy)close()};
+    box.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{if(busy)return;cur=parts[+b.dataset.pp];photos=[];cur.check?showResult(cur.check):pick()})}
+  function pick(msg){
+    box.innerHTML=head()+`<p style="margin:12px 0 4px">${cur.part==='writing'?'צלם את הקטע שכתבת. אפשר כמה תמונות אם הוא על יותר מדף אחד.':'צלם את התשובות שלך: הדפים שבהם הקפת וכתבת תשובות, או דף תשובות נפרד.'}</p>
+      <p class="sub">עד ${imgMax} תמונות · צלם ישר מלמעלה, באור טוב, שהכתב יהיה חד וקריא.</p>
+      <div class="thumbs">${photos.map((f,i)=>`<div><img src="${f.u}" alt="תמונה ${i+1}"><button data-rm="${i}" aria-label="הסר">✕</button></div>`).join('')}</div>
+      <div class="row"><label class="chip" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;cursor:pointer;position:relative">📷 ${photos.length?'הוסף תמונה':'צלם או בחר תמונות'}<input type="file" id="ckf" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label>
+        <button class="pri" id="ckgo" ${photos.length?'':'disabled'} style="${photos.length?'':'opacity:.5'}">בדוק לי</button></div>
+      ${msg?`<p style="color:var(--red);margin-top:10px">${esc(msg)}</p>`:''}
+      ${cur.check?'<p style="margin-top:10px"><button class="chip" id="cklast">הצג את הבדיקה האחרונה</button></p>':''}`;
+    bindHead();
+    box.querySelector('#ckf').onchange=e=>{for(const f of e.target.files){if(photos.length>=imgMax)break;photos.push({f,u:URL.createObjectURL(f)})}e.target.value='';pick(e.target.files.length+photos.length>imgMax?`אפשר עד ${imgMax} תמונות בבדיקה אחת.`:'')};
+    box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const f=photos.splice(+b.dataset.rm,1)[0];URL.revokeObjectURL(f.u);pick()});
+    const l=box.querySelector('#cklast');if(l)l.onclick=()=>showResult(cur.check);
+    box.querySelector('#ckgo').onclick=run}
+  async function run(){if(!photos.length||busy)return;busy=true;
+    const step=t=>{box.innerHTML=head()+`<p style="margin:20px 0"><span class="spin"></span>${t}</p><p class="sub">זה יכול לקחת עד דקה או שתיים.</p>`;bindHead()};
+    try{
+      step(cur.key?'מכין את הבדיקה...':`קורא את ${cur.part==='writing'?'משימת הכתיבה':'הטקסט והשאלות'} מהבחינה...`);
+      const key=await examKey(cur);if(ctl.stop)return;
+      step(cur.part==='writing'?'קורא ובודק את מה שכתבת...':'בודק את התשובות שלך...');
+      const imgs=await Promise.all(photos.map(p=>shrink(p.f)));
+      const r=await gradeIt(cur,key,imgs);if(ctl.stop)return;
+      busy=false;
+      if(!r||r.error){pick(r&&r.error==='no_text'?'לא מצאתי טקסט באנגלית בתמונות. נסה צילום חד יותר.':'לא מצאתי תשובות בתמונות. נסה צילום חד יותר, או צלם את כל הדפים.');return}
+      r.date=today();cur.check=r;saveX(cur);showResult(r);
+    }catch(err){busy=false;pick(err&&err.code==='rate_limited'?'הגעת למגבלת השימוש כרגע — נסה שוב מאוחר יותר.':err&&err.code==='not_granted'?'צריך לאשר לאפליקציה להשתמש ב-Claude כדי לבדוק.':err&&err.code==='nofile'?'בחר שוב את קובץ הספר כדי לבדוק.':err&&err.code==='image_rejected'?'אחת התמונות לא התקבלה — נסה תמונה אחרת.':'לא הצלחתי לבדוק הפעם. נסה שוב.')}}
+  function showResult(r){const n=v=>Number.isFinite(+v)?+v:0;
+    const pct=n(r.max)?Math.round(n(r.score)/n(r.max)*100):0,col=pct>=85?'var(--ok)':pct>=55?'#c99a00':'var(--red)';
+    let body='';
+    if(cur.part==='writing'){
+      body=`<p class="sub">${n(r.words)?`כ-${n(r.words)} מילים · `:''}הערכה משוערת לפי מחוון הבגרות</p>
+        <ul class="qs">${(r.criteria||[]).map(c=>`<li><div class="qh"><span>${esc(c.name)}</span><span>${n(c.score)}/${n(c.max)}</span></div><div style="margin-top:4px">${esc(c.note)}</div></li>`).join('')}</ul>
+        ${(r.good||[]).length?`<b>👍 מה עשית טוב</b><ul>${r.good.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
+        ${(r.mistakes||[]).length?`<b>✏️ טעויות לתיקון</b><ul class="qs">${r.mistakes.map(m=>`<li class="bad"><div class="fix"><span>כתבת: <s class="ltr">${esc(m.wrong)}</s></span><span>נכון: <b class="ltr">${esc(m.right)}</b></span><span class="sub">${esc(m.why)}</span></div></li>`).join('')}</ul>`:''}
+        ${(r.tips||[]).length?`<b>🚀 איך לשפר</b><ul>${r.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+        ${r.better?`<b>✨ דוגמה לניסוח ברמה גבוהה יותר</b><p class="ltr" style="background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:12px;padding:10px">${esc(r.better)}</p>`:''}
+        ${r.transcript?`<details><summary class="sub" style="cursor:pointer">מה קראתי מהתמונה</summary><p class="ltr" style="white-space:pre-wrap">${esc(r.transcript)}</p></details>`:''}`;
+    }else{
+      const st={ok:['ok','✓ נכון'],partial:['mid','~ חלקית'],wrong:['bad','✗ לא נכון'],missing:['bad','— לא מצאתי תשובה']};
+      const items=r.items||[];const okN=items.filter(i=>i.status==='ok').length;
+      body=`<p class="sub">${okN} מתוך ${items.length} שאלות נכונות במלואן</p>
+        <ul class="qs">${items.map(i=>{const s=st[i.status]||st.wrong;return `<li class="${s[0]}"><div class="qh"><span>שאלה ${esc(i.n)} · ${s[1]}</span><span>${n(i.got)}/${n(i.points)}</span></div>
+          ${i.student?`<div class="fix"><span>ענית: <span class="ltr">${esc(i.student)}</span></span>${i.status!=='ok'&&i.correct?`<span>התשובה הנכונה: <b class="ltr">${esc(i.correct)}</b></span>`:''}</div>`:i.correct?`<div class="fix"><span>התשובה הנכונה: <b class="ltr">${esc(i.correct)}</b></span></div>`:''}
+          ${i.note?`<div class="sub" style="margin-top:4px">${esc(i.note)}</div>`:''}</li>`}).join('')}</ul>
+        ${r.summary?`<p>${esc(r.summary)}</p>`:''}`;
+    }
+    box.innerHTML=head()+`<div style="text-align:center;margin:14px 0"><div class="score" style="color:${col}">${n(r.score)}<span style="font-size:.5em;color:var(--soft)">/${n(r.max)}</span></div><p class="sub">${pct}% · נבדק ${esc(r.date||'')}</p></div>${body}
+      <p class="note" style="margin-top:12px">הבדיקה נעשית על ידי Claude וזו הערכה, לא ציון רשמי. אם משהו נראה לך לא נכון, בדוק מול הטקסט.</p>
+      <div class="row" style="margin-top:12px"><button class="pri" id="ckagain">בדיקה חדשה</button><button class="chip" id="ckdone">סגור</button></div>`;
+    bindHead();box.querySelector('#ckagain').onclick=()=>{photos=[];pick()};box.querySelector('#ckdone').onclick=close}
+  cur.check?showResult(cur.check):pick();
+}
+async function examBytes(list){const L=await pdflib();const out=await L.PDFDocument.create();let src=null;
+  for(const x of list){
+    if(exBytes){src=src||await L.PDFDocument.load(exBytes.slice(0),{ignoreEncryption:true});const idx=[];for(let p=x.from;p<=x.to;p++)if(p<=src.getPageCount())idx.push(p-1);(await out.copyPages(src,idx)).forEach(pg=>out.addPage(pg))}
+    else if(x.asset){const r=await fetch('/_blob/'+encodeURIComponent(x.asset));if(!r.ok)throw new Error('fetch');const one=await L.PDFDocument.load(await r.arrayBuffer(),{ignoreEncryption:true});(await out.copyPages(one,one.getPageIndices())).forEach(pg=>out.addPage(pg))}
+    else throw {code:'nofile'}}
+  return out.save()}
+async function exDownload(list,name){const m=$('#exMsg');
+  if(!exBytes&&list.some(x=>!x.asset)){m.textContent='בחר שוב את קובץ הספר למעלה.';return}
+  if(!dl){m.textContent='הורדת קבצים לא זמינה כאן.';return}
+  m.innerHTML='<span class="spin"></span>מכין את הקובץ...';
+  try{const bytes=await examBytes(list);
+    await dl.save({filename:name.replace(/[\\/:*?"<>|]/g,' '),data:new Blob([bytes])});
+    m.textContent=`✓ ${list.length>1?list.length+' בחינות נשמרו בקובץ אחד':'הקובץ נשמר'}. פתח אותו והדפס.`}
+  catch(err){m.textContent=err&&err.code==='declined'?'ההורדה בוטלה.':err&&err.code==='host_unavailable'?'האפליקציה בטלפון לא יכולה לשמור קבצים — פתח בדפדפן או במחשב.':'לא הצלחתי ליצור את הקובץ. נסה שוב.'}
+}
+
+/* ---------- quiz ---------- */
+const norm=s=>s.toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[.,!?;:'"()\-]/g,' ').replace(/\s+/g,' ').trim();
+const alts=s=>s.split(/[,\/;]|\s+או\s+/).map(norm).filter(Boolean);
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=()=>{const s=new Set(st.chs);return s.size?words.filter(w=>s.has(chOf(w))):words};
+
+function chips(key,opts){return opts.map(([v,t])=>`<button class="chip" data-k="${key}" data-v="${v}" aria-pressed="${st[key]==v}">${t}</button>`).join('')}
+function renderQuiz(){
+  quiz=null;const el=$('#quiz');
+  if(!words.length){el.innerHTML=`<div class="empty"><div class="word ltr"><mark>Hello!</mark></div>
+    <p>מוסיפים מילים באנגלית — או מעלים את כל הספר — ואני בוחן אותך עליהן לפי פרקים.</p>
+    <div class="row" style="justify-content:center">${sampler?'<button class="pri" id="goPic">📚 העלה ספר או צלם</button>':''}<button class="pri" id="goAdd">הוסף מילים</button><button class="chip" id="sample">נסה עם מילים לדוגמה</button></div></div>`;
+    $('#goAdd').onclick=()=>tab('words');
+    if($('#goPic'))$('#goPic').onclick=()=>{tab('words');$('#pic').click()};
+    $('#sample').onclick=()=>{[['Unit 1','apple','תפוח'],['Unit 1','beautiful','יפה'],['Unit 1','library','ספרייה'],['Unit 1','weather','מזג אוויר'],['Unit 2','to borrow','לשאול (חפץ), ללוות'],['Unit 2','quickly','מהר, במהירות'],['Unit 2','enough','מספיק'],['Unit 2','to forget','לשכוח']].forEach(([c,a,b])=>addWord(a,b,c));renderList();renderQuiz()};return}
+  const chs=chapters();st.chs=st.chs.filter(c=>chs.some(x=>x[0]===c));
+  const p=pool(),weak=p.filter(w=>mastery(w)>=0&&mastery(w)<.6).length;
+  el.innerHTML=`<div class="setup">
+    <div><div class="word" style="font-size:clamp(30px,6vw,44px)">מוכן למבחן?</div><p class="sub">${st.chs.length?`${st.chs.length===1?'פרק אחד':st.chs.length+' פרקים'} נבחרו · `:''}${p.length} מילים${weak?` · ${weak} שכדאי לחזק — יופיעו יותר`:''}</p></div>
+    ${chs.length>1?`<div class="row"><span class="lbl"><span>פרקים — אפשר לבחור כמה ולשלב</span>${st.chs.length?'<button id="clr">נקה בחירה</button>':''}</span>
+      <div class="row chs"><button class="chip" data-ch="-1" aria-pressed="${!st.chs.length}">כל הפרקים<small>${words.length}</small></button>${chs.map(([c,n],i)=>`<button class="chip" data-ch="${i}" aria-pressed="${st.chs.includes(c)}">${esc(c)}<small>${n}</small></button>`).join('')}</div></div>`:''}
+    <div class="row"><span class="lbl">כיוון</span>${chips('dir',[['en2he','אנגלית ← עברית'],['he2en','עברית ← אנגלית'],['mix','מעורב']])}</div>
+    <div class="row"><span class="lbl">סוג שאלה</span>${chips('mode',[['choice','אמריקאית'],['type','הקלדה']])}</div>
+    <div class="row"><span class="lbl">כמה שאלות</span>${chips('len',[[10,'10'],[20,'20'],[40,'40'],[0,'כל המילים']])}</div>
+    ${st.mode==='choice'&&words.length<4?'<p class="note">לשאלות אמריקאיות צריך לפחות 4 מילים — עד אז המבחן יהיה בהקלדה.</p>':''}
+    <button class="pri" id="start" style="min-height:54px;font-size:18px">התחל מבחן (${st.len?Math.min(st.len,p.length):p.length} שאלות)</button></div>`;
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st[b.dataset.k]=b.dataset.k==='len'?+b.dataset.v:b.dataset.v;ls.set(SET,st);renderQuiz()});
+  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ch;if(i<0)st.chs=[];else{const c=chs[i][0];st.chs=st.chs.includes(c)?st.chs.filter(x=>x!==c):[...st.chs,c]}ls.set(SET,st);renderQuiz()});
+  if($('#clr'))$('#clr').onclick=()=>{st.chs=[];ls.set(SET,st);renderQuiz()};
+  $('#start').onclick=()=>start();
+}
+function start(list0){
+  let list=list0||pool().slice().sort((a,b)=>((a.c||0)-2*(a.w||0)+Math.random()*2)-((b.c||0)-2*(b.w||0)+Math.random()*2));
+  if(!list.length){renderQuiz();return}
+  if(!list0&&st.len)list=list.slice(0,st.len);
+  list=shuffle(list.slice());
+  quiz={qs:list.map(w=>({w,dir:st.dir==='mix'?(Math.random()<.5?'en2he':'he2en'):st.dir})),i:0,ok:0,miss:[],done:false};
+  ask();
+}
+function ask(){
+  const q=quiz.qs[quiz.i],w=q.w,en=q.dir==='en2he';
+  const mode=st.mode==='choice'&&words.length>=4?'choice':'type';
+  q.answered=false;q.opts=null;
+  let opts='';
+  if(mode==='choice'){
+    const key=x=>norm(en?x.he:x.en);const same=new Set([key(w)]);
+    let src=shuffle(pool().filter(x=>x.id!==w.id));if(src.length<3)src=src.concat(shuffle(words.filter(x=>x.id!==w.id&&!src.includes(x))));
+    const others=[];for(const x of src){if(others.length===3)break;if(!same.has(key(x))){same.add(key(x));others.push(x)}}
+    q.opts=shuffle([w,...others]);
+    opts=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt${en?'':' ltr'}" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(en?o.he:o.en)}</span></button>`).join('')}</div>`;
+  }else opts=`<form class="type" id="tf"><input id="ans" class="${en?'':'ltr'}" placeholder="${en?'כתוב את התרגום בעברית':'Type the English word'}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri">בדוק</button></form>`;
+  $('#quiz').innerHTML=`<div class="card"><div class="prog"><div style="flex:1"><div class="bar"><i style="width:${quiz.i/quiz.qs.length*100}%"></i></div>
+    <span>שאלה ${quiz.i+1} מתוך ${quiz.qs.length}</span></div><span style="margin-inline-start:12px">✓ ${quiz.ok}</span></div>
+    <div><p class="sub" style="margin-bottom:6px">${en?'מה התרגום?':'איך אומרים באנגלית?'}</p><div class="word ${en?'ltr':''}"><mark>${esc(en?w.en:w.he)}</mark></div></div>
+    ${en?'<button class="spk" id="say" aria-label="השמע">🔊 השמע</button>':''}<span class="tag">${esc(chOf(w))}</span></div>
+    ${opts}<p class="fb" id="fb" aria-live="polite"></p><div id="nx"></div>`;
+  if($('#say'))$('#say').onclick=()=>speak(w.en);
+  if(mode==='choice')$('#quiz').querySelectorAll('.opt').forEach(b=>b.onclick=()=>choose(+b.dataset.i));
+  else{$('#tf').onsubmit=e=>{e.preventDefault();typed($('#ans').value)};setTimeout(()=>$('#ans')&&$('#ans').focus(),30)}
+}
+function choose(i){
+  const q=quiz.qs[quiz.i];if(q.answered||!q.opts)return;
+  const right=q.opts[i].id===q.w.id;
+  $('#quiz').querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(q.opts[j].id===q.w.id)b.classList.add('good');else if(j===i)b.classList.add('bad')});
+  finish(right,'');
+}
+function typed(v){
+  const q=quiz.qs[quiz.i];if(q.answered||!v.trim())return;
+  const target=q.dir==='en2he'?q.w.he:q.w.en,a=norm(v),list=alts(target);
+  let right=list.includes(a),note='';
+  if(!right&&a.length>3&&list.some(t=>lev(a,t)<=1)){right=true;note=' כמעט מושלם — שים לב לאיות.'}
+  if(!right&&q.dir==='he2en'&&list.some(t=>t.replace(/^to /,'')===a.replace(/^to /,'')))right=true;
+  if(!right&&q.dir==='en2he'&&list.some(t=>norm(t.replace(/\(.*?\)/g,''))===a))right=true;
+  $('#ans').disabled=true;
+  finish(right,note,target);
+}
+function finish(right,note,target){
+  const q=quiz.qs[quiz.i],w=q.w;q.answered=true;
+  if(right){quiz.ok++;w.c=(w.c||0)+1}else{w.w=(w.w||0)+1;quiz.miss.push(w)}
+  put(w);
+  const fb=$('#fb');fb.className='fb '+(right?'good':'bad');
+  fb.innerHTML=right?esc(['נכון!','מצוין!','יפה מאוד!','בדיוק!'][Math.random()*4|0]+note)
+    :`לא נכון. התשובה: <b class="${q.dir==='en2he'?'':'ltr'}">${esc(target||(q.dir==='en2he'?w.he:w.en))}</b>`;
+  if(q.dir==='en2he'||!right)speak(w.en);
+  const last=quiz.i===quiz.qs.length-1;
+  $('#nx').innerHTML=`<button class="pri next" id="next">${last?'לתוצאות':'הבא'} ↵</button>`;
+  $('#next').onclick=next;$('#next').focus();
+}
+function next(){quiz.i++;if(quiz.i<quiz.qs.length)ask();else results()}
+function results(){
+  quiz.done=true;const n=quiz.qs.length,p=Math.round(quiz.ok/n*100);
+  const msg=p===100?'מושלם! אתה שולט במילים האלה.':p>=80?'עבודה מצוינת!':p>=50?'לא רע — עוד קצת תרגול.':'כדאי לחזור על המילים ולנסות שוב.';
+  const miss=[...new Map(quiz.miss.map(w=>[w.id,w])).values()];
+  $('#quiz').innerHTML=`<div class="card" style="min-height:200px"><div><div class="big">${quiz.ok}/${n}</div><p style="font-size:18px;margin:10px 0 0">${p}% · ${msg}</p></div></div>
+    ${miss.length?`<b>מילים לחזרה:</b><ul class="mist">${miss.map(w=>`<li><span class="ltr" style="font-weight:700">${esc(w.en)}</span><span>${esc(w.he)}</span></li>`).join('')}</ul>`:''}
+    <div class="row">${miss.length?'<button class="pri" id="again">תרגל רק את הטעויות</button>':''}<button class="chip" id="newq">מבחן חדש</button></div>`;
+  if($('#again'))$('#again').onclick=()=>start(miss);
+  $('#newq').onclick=renderQuiz;renderList();
+}
+/* ---------- learn (flashcards) ---------- */
+let learn=null;
+function chapterChips(rerender){const chs=chapters();st.chs=st.chs.filter(c=>chs.some(x=>x[0]===c));
+  if(chs.length<2)return {html:'',bind(){}};
+  return {html:`<div class="row"><span class="lbl"><span>פרקים — אפשר לבחור כמה ולשלב</span>${st.chs.length?'<button data-clr>נקה בחירה</button>':''}</span>
+    <div class="row chs"><button class="chip" data-lch="-1" aria-pressed="${!st.chs.length}">כל הפרקים<small>${words.length}</small></button>${chs.map(([c,n],i)=>`<button class="chip" data-lch="${i}" aria-pressed="${st.chs.includes(c)}">${esc(c)}<small>${n}</small></button>`).join('')}</div></div>`,
+   bind(el){el.querySelectorAll('[data-lch]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lch;if(i<0)st.chs=[];else{const c=chs[i][0];st.chs=st.chs.includes(c)?st.chs.filter(x=>x!==c):[...st.chs,c]}ls.set(SET,st);rerender()});
+     const c=el.querySelector('[data-clr]');if(c)c.onclick=()=>{st.chs=[];ls.set(SET,st);rerender()}}}}
+function renderLearn(){
+  learn=null;const el=$('#learn');
+  if(!words.length){el.innerHTML='<div class="empty"><p>עוד אין מילים ללמוד.</p><button class="pri" id="lgo">הוסף מילים</button></div>';$('#lgo').onclick=()=>tab('words');return}
+  st.lorder=st.lorder||'book';st.lside=st.lside||'en';
+  const cc=chapterChips(renderLearn),p=pool(),weak=p.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2)).length;
+  el.innerHTML=`<div class="setup">
+    <div><div class="word" style="font-size:clamp(30px,6vw,44px)">זמן ללמוד</div><p class="sub">כרטיסיות: רואים מילה, חושבים על התרגום, הופכים ובודקים. ${p.length} מילים נבחרו.</p></div>
+    ${cc.html}
+    <div class="row"><span class="lbl">צד ראשון בכרטיס</span>${chips('lside',[['en','אנגלית'],['he','עברית']])}</div>
+    <div class="row"><span class="lbl">סדר</span>${chips('lorder',[['book','כמו בספר'],['rand','מעורבב'],['weak','רק מה שעוד לא יודע']])}</div>
+    ${st.lorder==='weak'?`<p class="note">${weak?`${weak} מילים שעוד לא נבחנת עליהן, שטעית בהן או שסימנת "חלקית".`:'כל המילים בפרקים האלה כבר ידועות לך — בחר סדר אחר.'}</p>`:''}
+    <button class="pri" id="lstart" style="min-height:54px;font-size:18px">התחל ללמוד</button></div>`;
+  cc.bind(el);
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st[b.dataset.k]=b.dataset.v;ls.set(SET,st);renderLearn()});
+  $('#lstart').onclick=()=>{let d=p.slice();if(st.lorder==='rand')shuffle(d);if(st.lorder==='weak')d=d.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2));
+    if(!d.length)return;learn={deck:d,i:0,flip:false,known:0,again:0,part:0,res:new Map(),seen:new Set(),done:false};card()};
+}
+function card(){
+  const L=learn;if(L.i>=L.deck.length){return learnDone()}
+  const w=L.deck[L.i],enFirst=st.lside==='en',front=enFirst?w.en:w.he,back=enFirst?w.he:w.en;
+  const left=L.deck.length-L.i;
+  $('#learn').innerHTML=`<div class="bar"><i style="width:${L.i/L.deck.length*100}%"></i></div>
+    <p class="sub" style="display:flex;justify-content:space-between"><span>נשארו ${left} כרטיסים</span><span>✓ ${L.known} · ~ ${L.part} · ✗ ${L.again}</span></p>
+    <div class="fc" id="fc" role="button" tabindex="0" aria-label="הפוך כרטיס">
+      <div><div class="word ${enFirst?'ltr':''}"><mark>${esc(front)}</mark></div>
+      ${L.flip?`<div class="ans ${enFirst?'':'ltr'}">${esc(back)}</div>`:'<div class="hint">לחץ כדי לראות את התרגום</div>'}</div>
+      <button class="spk" id="lsay" aria-label="השמע">🔊</button><span class="tag">${esc(chOf(w))}</span></div>
+    ${L.flip?`<div class="lbtns"><button class="no" id="lno">לא ידעתי</button><button class="mid" id="lmid">חלקית / לא בטוח</button><button class="yes" id="lyes">ידעתי ✓</button></div>`:`<button class="pri" id="lflip" style="width:100%;min-height:54px">הפוך כרטיס</button>`}
+    <div class="lnav"><button id="lprev" ${L.i?'':'disabled'}>→ הקודם</button><button id="lend">סיים</button></div>`;
+  const flip=()=>{if(!L.flip){L.flip=true;card();if(!enFirst)speak(w.en)}};
+  $('#fc').onclick=e=>{if(e.target.closest('#lsay'))return;flip()};
+  $('#lsay').onclick=()=>speak(w.en);
+  if($('#lflip'))$('#lflip').onclick=flip;
+  if($('#lno'))$('#lno').onclick=()=>rate(false);
+  if($('#lyes'))$('#lyes').onclick=()=>rate(true);
+  if($('#lmid'))$('#lmid').onclick=()=>rate('mid');
+  $('#lprev').onclick=()=>{if(L.i){L.i--;L.flip=false;card()}};
+  $('#lend').onclick=learnDone;
+  if(enFirst&&!L.flip&&!L.seen.has(w.id)){L.seen.add(w.id)}
+}
+function rate(ok){const L=learn,w=L.deck[L.i];
+  const lv=ok===true?2:ok==='mid'?1:0;
+  if(!L.res.has(w.id)||L.res.get(w.id)>lv)L.res.set(w.id,lv);
+  if(w.l!==lv){w.l=lv;put(w)}
+  if(lv===2)L.known++;
+  else if(lv===1){L.part++;const pos=Math.min(L.deck.length,L.i+8+(Math.random()*4|0));L.deck.splice(pos,0,w)}
+  else{L.again++;const pos=Math.min(L.deck.length,L.i+3+(Math.random()*3|0));L.deck.splice(pos,0,w)}
+  L.i++;L.flip=false;card()}
+function learnDone(){const L=learn;L.done=true;
+  const ids=[...L.res.entries()],k=ids.filter(x=>x[1]===2).length,p=ids.filter(x=>x[1]===1).length,n=ids.filter(x=>x[1]===0).length;
+  const weak=ids.filter(x=>x[1]<2).map(x=>words.find(w=>w.id===x[0])).filter(Boolean);
+  $('#learn').innerHTML=`<div class="card" style="min-height:200px"><div><div class="big">${ids.length} מילים</div>
+    <p style="font-size:18px;margin:10px 0 0"><span style="color:var(--ok)">✓ ${k} ידעת מיד</span> · <span style="color:light-dark(#8a6a00,var(--hl))">~ ${p} חלקית</span> · <span style="color:var(--red)">✗ ${n} לא ידעת</span></p>
+    <p class="sub" style="margin-top:6px">נספר לפי הפעם הראשונה שראית כל מילה</p></div></div>
+    <div class="row">${weak.length?`<button class="pri" id="lweak">לחזור על ${weak.length} המילים שלא ידעתי או ידעתי חלקית</button>`:''}<button class="pri" id="ltest">למבחן על אותם פרקים</button><button class="chip" id="lagain">ללמוד שוב</button></div>`;
+  if($('#lweak'))$('#lweak').onclick=()=>{learn={deck:shuffle(weak.slice()),i:0,flip:false,known:0,again:0,part:0,res:new Map(),seen:new Set(),done:false};card()};
+  $('#ltest').onclick=()=>{tab('quiz');start()};$('#lagain').onclick=renderLearn}
+document.addEventListener('keydown',e=>{
+  if(view!=='learn'||!learn||learn.done||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key===' '||e.key==='Enter'){if(!learn.flip){e.preventDefault();learn.flip=true;card()}else if(e.key==='Enter'){e.preventDefault();rate(true)}}
+  else if(learn.flip&&(e.key==='1'||e.key==='ArrowRight'))rate(false);
+  else if(learn.flip&&(e.key==='2'||e.key==='ArrowDown'))rate('mid');
+  else if(learn.flip&&(e.key==='3'||e.key==='ArrowLeft'))rate(true);
+});
+document.addEventListener('keydown',e=>{
+  if(!quiz||quiz.done||$('#vQuiz').style.display==='none')return;
+  const q=quiz.qs[quiz.i];
+  if(q.answered&&e.key==='Enter'&&document.activeElement.id!=='next'){e.preventDefault();next();return}
+  if(!q.answered&&q.opts&&/^[1-4]$/.test(e.key)&&document.activeElement.tagName!=='INPUT')choose(+e.key-1);
+});
+
+renderList();renderQuiz();
+}
+</script>
+</body>
+</html>
