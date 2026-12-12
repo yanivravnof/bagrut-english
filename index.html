@@ -254,6 +254,13 @@ const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const diag={ls:false,claude:false,db:'?',user:'?',err:''};
 try{localStorage.setItem('vq-t','1');diag.ls=localStorage.getItem('vq-t')==='1';localStorage.removeItem('vq-t')}catch(e){}
 let words=ls.get(KEY,[]);
+/* one-time cleanup: remove the 135 words (ids b001–b135) that once came with the site from data/words.json; words the user added have random ids and are kept */
+if(!ls.get('vq-clean-builtin-1',false)){
+  const isBuiltin=w=>{const m=/^b(\d{3})$/.exec(String(w&&w.id||''));return !!m&&+m[1]>=1&&+m[1]<=135};
+  const kept=words.filter(w=>!isBuiltin(w));
+  if(kept.length!==words.length){words=kept;ls.set(KEY,words)}
+  try{localStorage.removeItem('vq-builtin-ids')}catch(e){}
+  ls.set('vq-clean-builtin-1',true)}
 let st=Object.assign({dir:'en2he',mode:'choice',len:10,chs:[]},ls.get(SET,{}));
 let imgMax=3,col=null,tts=null,sampler=null,quiz=null,lastDel=null,tTimer=null,editId=null;
 $('#aCh').value=ls.get('vq-lastch','');
