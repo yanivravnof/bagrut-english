@@ -73,6 +73,7 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
   </div>
 </header>
 <main>
+<section id="shareIn" class="sheet" style="display:none;margin-bottom:14px"><div class="in"></div></section>
 
 <style>
 .setup{display:grid;gap:18px}
@@ -103,6 +104,12 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 .mist li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
 .empty{text-align:center;padding:30px 0}
 .note{font-size:14px;color:var(--soft);margin:0}
+.today{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:2px solid var(--blue);border-radius:16px;padding:12px 14px}
+.today b{font-size:18px}
+.streak{display:inline-block;font-weight:700;color:light-dark(#8a6a00,var(--hl))}
+.remind{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:2px solid var(--hl);border-radius:14px;padding:10px 12px;font-size:15px}
+.shareF{background:color-mix(in srgb,var(--blue) 10%,transparent);border-radius:12px;padding:12px;margin:8px 0;flex-basis:100%;width:100%}
+.shareF input{min-height:42px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper);width:100%}
 </style>
 <style>
 #vLearn{display:none}
@@ -236,7 +243,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical}
     <p class="sub" style="margin:2px 0 10px">שומרים את כל המילים והפרקים לקובץ במכשיר. אם משהו נמחק — טוענים את הקובץ וכל הספר חוזר, כולל התוצאות שלך.</p>
     <div class="row"><button class="pri" id="sav" type="button">שמור לקובץ</button>
       <label class="chip" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;cursor:pointer;position:relative">טען מקובץ<input type="file" id="rst" accept=".json,.txt,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0"></label>
-      <button class="chip" id="bak" type="button">📋 העתק כטקסט</button><button class="chip" id="delAll" type="button" style="color:var(--red)">🗑 מחק את כל המילים</button></div>
+      <button class="chip" id="bak" type="button">📋 העתק כטקסט</button><button class="chip" id="shAll" type="button">🔗 קישור לשיתוף</button><button class="chip" id="delAll" type="button" style="color:var(--red)">🗑 מחק את כל המילים</button></div>
     <p class="sub" id="bakMsg" style="margin-top:8px"></p>
   </div>
   <div class="tools"><input class="search" id="q" placeholder="חיפוש..." autocomplete="off"><select id="fCh" aria-label="סינון לפי פרק"></select></div>
@@ -252,7 +259,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
 const NOCH='ללא פרק';
 const KEY='vq-words',SET='vq-settings';
-const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(diag.ls&&!ls.warned){ls.warned=1;setTimeout(()=>toast('⚠ אין מקום לשמור עוד במכשיר — שמור את המילים לקובץ בלשונית "המילים שלי"',false))}}}};
 const diag={ls:false,claude:false,db:'?',user:'?',err:''};
 try{localStorage.setItem('vq-t','1');diag.ls=localStorage.getItem('vq-t')==='1';localStorage.removeItem('vq-t')}catch(e){}
 let words=ls.get(KEY,[]);
@@ -295,7 +302,7 @@ function mergeInto(names,target){
 }
 function mergeDups(){let n=0;dupGroups().forEach(g=>{g.sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length);mergeInto(g.map(x=>x[0]),g[0][0]);n++});renderList();if(!quiz||quiz.done)renderQuiz();toast(`אוחדו ${n} פרקים כפולים`,false)}
 const saveLocal=()=>ls.set(KEY,words);
-const rec=w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0,t:w.t||Date.now()};if(w.l!=null)r.l=w.l;return r};
+const rec=w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0,t:w.t||Date.now()};if(w.l!=null)r.l=w.l;if(w.b!=null)r.b=w.b;if(w.d!=null)r.d=w.d;return r};
 /* ---------- saving: a queue that retries, so big imports are never lost ---------- */
 const Q=new Map();let busy=0,dbState='wait',lastErr='';
 function put(w){saveLocal();Q.set(w.id,{op:'set',w});pump()}
@@ -383,8 +390,8 @@ function addWord(en,he,ch){
   const w={id:uid(),en,he,ch,c:0,w:0,t:Date.now()+words.length*1e-3};words.push(w);put(w);return true;
 }
 $('#addF').onsubmit=e=>{e.preventDefault();const ch=$('#aCh').value.trim();ls.set('vq-lastch',ch);
-  if(editId){const w=words.find(x=>x.id===editId);editId=null;$('#addB').textContent='הוסף';
-    if(w){w.en=$('#aEn').value.trim()||w.en;w.he=$('#aHe').value.trim()||w.he;w.ch=ch===NOCH?'':ch;put(w);$('#addMsg').textContent='נשמר.'}}
+  const ew=editId&&words.find(x=>x.id===editId);if(editId){editId=null;$('#addB').textContent='הוסף'}
+  if(ew){const w=ew;w.en=$('#aEn').value.trim()||w.en;w.he=$('#aHe').value.trim()||w.he;w.ch=ch===NOCH?'':ch;put(w);$('#addMsg').textContent='נשמר.'}
   else{const r=addWord($('#aEn').value,$('#aHe').value,ch);$('#addMsg').textContent=r==='upd'?'המילה כבר הייתה בפרק — עדכנתי את התרגום.':r==='same'?'המילה כבר קיימת בפרק הזה.':'נוסף! אפשר להמשיך להוסיף.'}
   $('#aEn').value='';$('#aHe').value='';$('#aEn').focus();renderList()};
 $('#bulkB').onclick=()=>{let n=0,ch=$('#aCh').value.trim();$('#bulk').value.split('\n').forEach(l=>{
@@ -397,9 +404,9 @@ const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Bl
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 async function saveFile(){
   if(!words.length){$('#bakMsg').textContent='אין עדיין מילים לשמור.';return}
-  const data=JSON.stringify({app:'vocab-quiz',v:1,saved:today(),words:words.map(w=>({en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0}))});
+  const data=JSON.stringify({app:'vocab-quiz',v:1,saved:today(),words:words.map(w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0};if(w.l!=null)r.l=w.l;if(w.b!=null)r.b=w.b;if(w.d!=null)r.d=w.d;return r})});
   if(!dl){$('#bakMsg').textContent='שמירה לקובץ לא זמינה כאן — השתמש ב"העתק כטקסט".';return}
-  try{await dl.save({filename:`vocab-book-${today()}.json`,data});ls.set('vq-saved',words.length);$('#bakMsg').textContent=`נשמרו ${words.length} מילים לקובץ. שמור אותו במקום שתמצא אחר כך (למשל Drive או הקבצים בטלפון).`}
+  try{await dl.save({filename:`vocab-book-${today()}.json`,data});ls.set('vq-saved',words.length);ls.set('vq-saved-at',Date.now());$('#bakMsg').textContent=`נשמרו ${words.length} מילים לקובץ. שמור אותו במקום שתמצא אחר כך (למשל Drive או הקבצים בטלפון).`}
   catch(e){$('#bakMsg').textContent='השמירה בוטלה או נכשלה. אפשר לנסות שוב, או להשתמש ב"העתק כטקסט".'}
 }
 $('#sav').onclick=saveFile;
@@ -408,10 +415,10 @@ $('#delAll').onclick=()=>{if(!words.length)return;confirmIn($('#delAll').closest
 $('#rst').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let txt='';try{txt=await f.text()}catch(err){}
   let n=0,j=null;try{j=JSON.parse(txt)}catch(err){}
   if(j&&Array.isArray(j.words)){j.words.forEach(x=>{if(!x||typeof x.en!=='string'||typeof x.he!=='string')return;
-      if(addWord(x.en,x.he,String(x.ch||''))===true){n++;const w=words[words.length-1];w.c=+x.c||0;w.w=+x.w||0;put(w)}})}
+      if(addWord(x.en,x.he,String(x.ch||''))===true){n++;const w=words[words.length-1];w.c=+x.c||0;w.w=+x.w||0;['l','b','d'].forEach(k=>{if(Number.isFinite(+x[k])&&x[k]!=null)w[k]=+x[k]});put(w)}})}
   else{let ch='';txt.split('\n').forEach(l=>{const h=l.match(/^\s*#\s*(.+)$/);if(h){ch=h[1].trim();return}
       const m=l.match(/^\s*(.+?)\s*(?:\t|=|:|\s[-–—]\s|[-–—])\s*(.+)$/);if(m&&addWord(m[1],m[2],ch)===true)n++})}
-  $('#bakMsg').textContent=n?`שוחזרו ${n} מילים מהקובץ.`:'לא נמצאו מילים חדשות בקובץ (אולי הן כבר כאן).';renderList();renderQuiz()};
+  if(n)ls.set('vq-saved-at',Date.now()+1);$('#bakMsg').textContent=n?`שוחזרו ${n} מילים מהקובץ.`:'לא נמצאו מילים חדשות בקובץ (אולי הן כבר כאן).';renderList();renderQuiz()};
 $('#bak').onclick=async()=>{const txt=chapters().map(([c])=>(c===NOCH?'':'# '+c+'\n')+words.filter(w=>chOf(w)===c).map(w=>w.en+' - '+w.he).join('\n')).join('\n\n');
   try{await navigator.clipboard.writeText(txt);$('#bakMsg').textContent=`הועתקו ${words.length} מילים. הדבק אותן בהערה בטלפון או במייל לעצמך.`}
   catch(e){const b=$('#bulk');b.value=txt;b.closest('details').open=true;b.select();$('#bakMsg').textContent='לא הצלחתי להעתיק אוטומטית — סימנתי את הטקסט בתיבה למטה, העתק אותו ידנית.'}};$('#fCh').onchange=renderList;
@@ -427,7 +434,7 @@ function renderList(){
   const q=$('#q').value.trim().toLowerCase();
   const out=chs.filter((c,i)=>ci<0||i===ci).map(([c],i0)=>{const i=window._chs.indexOf(c);
     const arr=words.filter(w=>chOf(w)===c&&(!q||w.en.toLowerCase().includes(q)||w.he.includes(q)));if(!arr.length)return'';
-    return `<div class="grp"><b>${esc(c)} <span class="sub">· ${arr.length}</span></b><span class="row" style="flex-wrap:nowrap"><button class="chip" data-ren="${i}" aria-label="שנה שם פרק">✎</button><button class="chip" data-delch="${i}" aria-label="מחק פרק">🗑</button><button class="pri" data-quiz="${i}">מבחן על הפרק</button></span></div><ul class="list">${arr.map(w=>{const m=mastery(w);const cl=m<0?'var(--line)':m>=.8?'var(--ok)':m>=.5?'var(--hl)':'var(--red)';
+    return `<div class="grp"><b>${esc(c)} <span class="sub">· ${arr.length}</span></b><span class="row" style="justify-content:flex-end"><button class="chip" data-share="${i}" aria-label="קישור לשיתוף הפרק" title="קישור לשיתוף הפרק עם תלמידים">🔗</button><button class="chip" data-ren="${i}" aria-label="שנה שם פרק">✎</button><button class="chip" data-delch="${i}" aria-label="מחק פרק">🗑</button><button class="pri" data-quiz="${i}">מבחן על הפרק</button></span></div><ul class="list">${arr.map(w=>{const m=mastery(w);const cl=m<0?'var(--line)':m>=.8?'var(--ok)':m>=.5?'var(--hl)':'var(--red)';
     return `<li data-id="${esc(w.id)}"><span class="en ltr">${esc(w.en)}</span><span class="he">${esc(w.he)}</span>
     <span class="m" title="${m<0?'עוד לא נבחנת':Math.round(m*100)+'% נכון'}"><i style="width:${m<0?0:Math.max(8,m*100)}%;background:${cl}"></i></span>
     <span class="acts"><button data-a="say" aria-label="השמע">🔊</button><button data-a="edit" aria-label="ערוך">✎</button><button data-a="split" aria-label="פצל לפרק חדש מכאן" title="העבר מילה זו וכל מה שאחריה לפרק אחר">✂</button><button data-a="del" aria-label="מחק">✕</button></span></li>`}).join('')}</ul>`}).join('');
@@ -435,11 +442,12 @@ function renderList(){
   const ban=dg.length?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:14px"><b>נראה שיש פרקים כפולים</b><p class="sub" style="margin:4px 0 8px">${dg.map(g=>g.map(x=>esc(x[0])).join(' / ')).join(' · ')}</p><button class="pri" id="mrg">אחד אותם</button></div>`:'';
   const dw=dupWordCount();
   const ban2=dw?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:14px"><b>${dw} מילים מופיעות פעמיים באותו פרק</b><p class="sub" style="margin:4px 0 8px">אשאיר כל מילה פעם אחת, אחבר את התרגומים ואשמור את התוצאות שלך.</p><button class="pri" id="cdw">נקה כפילויות</button></div>`:'';
-  $('#list').innerHTML=ban+ban2+(out||`<p class="sub" style="padding:14px 0">${words.length?'אין תוצאות.':(sampler?'עוד אין מילים. העלה ספר, צלם עמוד, הוסף מילה למעלה או הדבק רשימה ב"הוספת הרבה מילים בבת אחת".':'עוד אין מילים. העלה למעלה ספר מילים (PDF), כתוב מילה ותרגום ולחץ "הוסף", או פתח את "הוספת הרבה מילים בבת אחת" והדבק רשימה שלמה, שורה לכל מילה.')}</p>`);
+  $('#list').innerHTML=remindHTML()+ban+ban2+(out||`<p class="sub" style="padding:14px 0">${words.length?'אין תוצאות.':(sampler?'עוד אין מילים. העלה ספר, צלם עמוד, הוסף מילה למעלה או הדבק רשימה ב"הוספת הרבה מילים בבת אחת".':'עוד אין מילים. העלה למעלה ספר מילים (PDF), כתוב מילה ותרגום ולחץ "הוסף", או פתח את "הוספת הרבה מילים בבת אחת" והדבק רשימה שלמה, שורה לכל מילה.')}</p>`);
   if(view==='learn'&&(!learn||learn.done))renderLearn();
   if($('#mrg'))$('#mrg').onclick=mergeDups;if($('#cdw'))$('#cdw').onclick=cleanDupWords;
 }
-$('#list').onclick=e=>{const b=e.target.closest('button');if(!b||b.closest('.cfm,.splitF'))return;
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b||b.closest('.cfm,.splitF,.shareF,.remind'))return;
+  if(b.dataset.share!=null){showShare(b.closest('.grp'),[window._chs[+b.dataset.share]]);return}
   if(b.dataset.delch!=null){const c=window._chs[+b.dataset.delch],g=b.closest('.grp'),list=words.filter(w=>chOf(w)===c);
     confirmIn(g,`למחוק את הפרק "${c}" ואת כל ${list.length} המילים שבו?`,'מחק פרק',()=>{
       const back=list.slice();back.forEach(w=>{words.splice(words.indexOf(w),1);del(w.id)});
@@ -795,7 +803,7 @@ Fields per image:
 - in_exam: true if this page is part of a Bagrut exam paper or its answer key (exam header, exam reading text, exam questions, writing task); false for any other book content (vocabulary units, word lists and word exercises, practice activities, table of contents, intro, blank pages)
 - start: true if this page is the FIRST page of a new exam paper (its cover or opening page with the exam title/instructions); false for inner pages
 - answers: true if the page is part of an answer key / solutions section
-- year: Gregorian year, or 0 if not visible. Hebrew years: תשע"ו=2016, תשע"ז=2017, תשע"ח=2018, תשע"ט=2019, תש"ף=2020, תשפ"א=2021, תשפ"ב=2022, תשפ"ג=2023, תשפ"ד=2024, תשפ"ה=2025, תשפ"ו=2026
+- year: Gregorian year, or 0 if not visible. Hebrew years: תשע"ו=2016, תשע"ז=2017, תשע"ח=2018, תשע"ט=2019, תש"ף=2020, תשפ"א=2021, תשפ"ב=2022, תשפ"ג=2023, תשפ"ד=2024, תשפ"ה=2025, תשפ"ו=2026, תשפ"ז=2027, תשפ"ח=2028
 - season: "winter", "spring", "summer", "special" or "" if not visible
 - moed: "א", "ב" or ""
 - code: questionnaire number digits (e.g. "016582") or ""
@@ -1164,7 +1172,10 @@ async function exDownload(list,name){const m=$('#exMsg');
 
 /* ---------- quiz ---------- */
 const norm=s=>s.toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[.,!?;:'"()\-]/g,' ').replace(/\s+/g,' ').trim();
-const alts=s=>s.split(/[,\/;]|\s+או\s+/).map(norm).filter(Boolean);
+/* every accepted answer: each meaning split by , / ; or "או", with and without a note in brackets, e.g. "לשאול (חפץ)" also accepts "לשאול" */
+const heq=s=>norm(s).replace(/יי/g,'י').replace(/וו/g,'ו');
+const alts=s=>[...new Set([s,s.replace(/\(.*?\)|\[.*?\]/g,' ')].flatMap(x=>x.split(/[,\/;]|\s+או\s+/)).map(heq).filter(Boolean))];
+const bare=x=>x.replace(/^(to|a|an|the) /,'');
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1181,22 +1192,25 @@ function renderQuiz(){
     $('#sample').onclick=()=>{[['Unit 1','apple','תפוח'],['Unit 1','beautiful','יפה'],['Unit 1','library','ספרייה'],['Unit 1','weather','מזג אוויר'],['Unit 2','to borrow','לשאול (חפץ), ללוות'],['Unit 2','quickly','מהר, במהירות'],['Unit 2','enough','מספיק'],['Unit 2','to forget','לשכוח']].forEach(([c,a,b])=>addWord(a,b,c));renderList();renderQuiz()};return}
   const chs=chapters();st.chs=st.chs.filter(c=>chs.some(x=>x[0]===c));
   const p=pool(),weak=p.filter(w=>mastery(w)>=0&&mastery(w)<.6).length;
-  el.innerHTML=`<div class="setup">
-    <div><div class="word" style="font-size:clamp(30px,6vw,44px)">מוכן למבחן?</div><p class="sub">${st.chs.length?`${st.chs.length===1?'פרק אחד':st.chs.length+' פרקים'} נבחרו · `:''}${p.length} מילים${weak?` · ${weak} שכדאי לחזק — יופיעו יותר`:''}</p></div>
+  const due=dueWords(),sk=streak();
+  el.innerHTML=`<div class="setup">${todayHTML(due)}
+    <div><div class="word" style="font-size:clamp(30px,6vw,44px)">מוכן למבחן?</div>${sk>1?`<span class="streak">🔥 ${sk} ימים ברצף</span>`:''}<p class="sub">${st.chs.length?`${st.chs.length===1?'פרק אחד':st.chs.length+' פרקים'} נבחרו · `:''}${p.length} מילים${weak?` · ${weak} שכדאי לחזק — יופיעו יותר`:''}</p></div>
     ${chs.length>1?`<div class="row"><span class="lbl"><span>פרקים — אפשר לבחור כמה ולשלב</span>${st.chs.length?'<button id="clr">נקה בחירה</button>':''}</span>
       <div class="row chs"><button class="chip" data-ch="-1" aria-pressed="${!st.chs.length}">כל הפרקים<small>${words.length}</small></button>${chs.map(([c,n],i)=>`<button class="chip" data-ch="${i}" aria-pressed="${st.chs.includes(c)}">${esc(c)}<small>${n}</small></button>`).join('')}</div></div>`:''}
     <div class="row"><span class="lbl">כיוון</span>${chips('dir',[['en2he','אנגלית ← עברית'],['he2en','עברית ← אנגלית'],['mix','מעורב']])}</div>
     <div class="row"><span class="lbl">סוג שאלה</span>${chips('mode',[['choice','אמריקאית'],['type','הקלדה']])}</div>
     <div class="row"><span class="lbl">כמה שאלות</span>${chips('len',[[10,'10'],[20,'20'],[40,'40'],[0,'כל המילים']])}</div>
     ${st.mode==='choice'&&words.length<4?'<p class="note">לשאלות אמריקאיות צריך לפחות 4 מילים — עד אז המבחן יהיה בהקלדה.</p>':''}
-    <button class="pri" id="start" style="min-height:54px;font-size:18px">התחל מבחן (${st.len?Math.min(st.len,p.length):p.length} שאלות)</button></div>`;
+    <button class="pri" id="start" style="min-height:54px;font-size:18px">התחל מבחן (${st.len?Math.min(st.len,p.length):p.length} שאלות)</button>${remindHTML()}</div>`;
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st[b.dataset.k]=b.dataset.k==='len'?+b.dataset.v:b.dataset.v;ls.set(SET,st);renderQuiz()});
   el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ch;if(i<0)st.chs=[];else{const c=chs[i][0];st.chs=st.chs.includes(c)?st.chs.filter(x=>x!==c):[...st.chs,c]}ls.set(SET,st);renderQuiz()});
   if($('#clr'))$('#clr').onclick=()=>{st.chs=[];ls.set(SET,st);renderQuiz()};
   $('#start').onclick=()=>start();
+  if($('#dueGo'))$('#dueGo').onclick=()=>start(due.slice().sort((a,b)=>a.d-b.d).slice(0,st.len||due.length));
 }
 function start(list0){
-  let list=list0||pool().slice().sort((a,b)=>((a.c||0)-2*(a.w||0)+Math.random()*2)-((b.c||0)-2*(b.w||0)+Math.random()*2));
+  const score=w=>(w.c||0)-2*(w.w||0)-(isDue(w)?50:0)+Math.random()*2;
+  let list=list0||pool().slice().sort((a,b)=>score(a)-score(b));
   if(!list.length){renderQuiz();return}
   if(!list0&&st.len)list=list.slice(0,st.len);
   list=shuffle(list.slice());
@@ -1214,7 +1228,7 @@ function ask(){
     const others=[];for(const x of src){if(others.length===3)break;if(!same.has(key(x))){same.add(key(x));others.push(x)}}
     q.opts=shuffle([w,...others]);
     opts=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt${en?'':' ltr'}" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(en?o.he:o.en)}</span></button>`).join('')}</div>`;
-  }else opts=`<form class="type" id="tf"><input id="ans" class="${en?'':'ltr'}" placeholder="${en?'כתוב את התרגום בעברית':'Type the English word'}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri">בדוק</button></form>`;
+  }else opts=`<form class="type" id="tf"><input id="ans" class="${en?'':'ltr'}" placeholder="${en?'כתוב את התרגום בעברית':'Type the English word'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pri">בדוק</button></form>`;
   $('#quiz').innerHTML=`<div class="card"><div class="prog"><div style="flex:1"><div class="bar"><i style="width:${quiz.i/quiz.qs.length*100}%"></i></div>
     <span>שאלה ${quiz.i+1} מתוך ${quiz.qs.length}</span></div><span style="margin-inline-start:12px">✓ ${quiz.ok}</span></div>
     <div><p class="sub" style="margin-bottom:6px">${en?'מה התרגום?':'איך אומרים באנגלית?'}</p><div class="word ${en?'ltr':''}"><mark>${esc(en?w.en:w.he)}</mark></div></div>
@@ -1232,18 +1246,17 @@ function choose(i){
 }
 function typed(v){
   const q=quiz.qs[quiz.i];if(q.answered||!v.trim())return;
-  const target=q.dir==='en2he'?q.w.he:q.w.en,a=norm(v),list=alts(target);
+  const target=q.dir==='en2he'?q.w.he:q.w.en,a=heq(v),list=alts(target);
   let right=list.includes(a),note='';
   if(!right&&a.length>3&&list.some(t=>lev(a,t)<=1)){right=true;note=' כמעט מושלם — שים לב לאיות.'}
-  if(!right&&q.dir==='he2en'&&list.some(t=>t.replace(/^to /,'')===a.replace(/^to /,'')))right=true;
-  if(!right&&q.dir==='en2he'&&list.some(t=>norm(t.replace(/\(.*?\)/g,''))===a))right=true;
+  if(!right&&q.dir==='he2en'&&list.some(t=>bare(t)===bare(a)))right=true;
   $('#ans').disabled=true;
   finish(right,note,target);
 }
 function finish(right,note,target){
   const q=quiz.qs[quiz.i],w=q.w;q.answered=true;
   if(right){quiz.ok++;w.c=(w.c||0)+1}else{w.w=(w.w||0)+1;quiz.miss.push(w)}
-  put(w);
+  review(w,right?2:0);put(w);
   const fb=$('#fb');fb.className='fb '+(right?'good':'bad');
   fb.innerHTML=right?esc(['נכון!','מצוין!','יפה מאוד!','בדיוק!'][Math.random()*4|0]+note)
     :`לא נכון. התשובה: <b class="${q.dir==='en2he'?'':'ltr'}">${esc(target||(q.dir==='en2he'?w.he:w.en))}</b>`;
@@ -1258,7 +1271,7 @@ function results(){
   const msg=p===100?'מושלם! אתה שולט במילים האלה.':p>=80?'עבודה מצוינת!':p>=50?'לא רע — עוד קצת תרגול.':'כדאי לחזור על המילים ולנסות שוב.';
   const miss=[...new Map(quiz.miss.map(w=>[w.id,w])).values()];
   $('#quiz').innerHTML=`<div class="card" style="min-height:200px"><div><div class="big">${quiz.ok}/${n}</div><p style="font-size:18px;margin:10px 0 0">${p}% · ${msg}</p></div></div>
-    ${miss.length?`<b>מילים לחזרה:</b><ul class="mist">${miss.map(w=>`<li><span class="ltr" style="font-weight:700">${esc(w.en)}</span><span>${esc(w.he)}</span></li>`).join('')}</ul>`:''}
+    ${miss.length?`<b>מילים לחזרה:</b> <span class="sub">יחזרו אליך מחר ב"חזרה של היום"</span><ul class="mist">${miss.map(w=>`<li><span class="ltr" style="font-weight:700">${esc(w.en)}</span><span>${esc(w.he)}</span></li>`).join('')}</ul>`:''}
     <div class="row">${miss.length?'<button class="pri" id="again">תרגל רק את הטעויות</button>':''}<button class="chip" id="newq">מבחן חדש</button></div>`;
   if($('#again'))$('#again').onclick=()=>start(miss);
   $('#newq').onclick=renderQuiz;renderList();
@@ -1280,12 +1293,13 @@ function renderLearn(){
     <div><div class="word" style="font-size:clamp(30px,6vw,44px)">זמן ללמוד</div><p class="sub">כרטיסיות: רואים מילה, חושבים על התרגום, הופכים ובודקים. ${p.length} מילים נבחרו.</p></div>
     ${cc.html}
     <div class="row"><span class="lbl">צד ראשון בכרטיס</span>${chips('lside',[['en','אנגלית'],['he','עברית']])}</div>
-    <div class="row"><span class="lbl">סדר</span>${chips('lorder',[['book','כמו בספר'],['rand','מעורבב'],['weak','רק מה שעוד לא יודע']])}</div>
+    <div class="row"><span class="lbl">סדר</span>${chips('lorder',[['book','כמו בספר'],['rand','מעורבב'],['weak','רק מה שעוד לא יודע'],['due','חזרה של היום']])}</div>
+    ${st.lorder==='due'?`<p class="note">${p.filter(isDue).length?`${p.filter(isDue).length} מילים מחכות היום לחזרה.`:'אין היום מילים לחזרה בפרקים האלה.'}</p>`:''}
     ${st.lorder==='weak'?`<p class="note">${weak?`${weak} מילים שעוד לא נבחנת עליהן, שטעית בהן או שסימנת "חלקית".`:'כל המילים בפרקים האלה כבר ידועות לך — בחר סדר אחר.'}</p>`:''}
     <button class="pri" id="lstart" style="min-height:54px;font-size:18px">התחל ללמוד</button></div>`;
   cc.bind(el);
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st[b.dataset.k]=b.dataset.v;ls.set(SET,st);renderLearn()});
-  $('#lstart').onclick=()=>{let d=p.slice();if(st.lorder==='rand')shuffle(d);if(st.lorder==='weak')d=d.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2));
+  $('#lstart').onclick=()=>{let d=p.slice();if(st.lorder==='rand')shuffle(d);if(st.lorder==='weak')d=d.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2));if(st.lorder==='due')d=d.filter(isDue);
     if(!d.length)return;learn={deck:d,i:0,flip:false,known:0,again:0,part:0,res:new Map(),seen:new Set(),done:false};card()};
 }
 function card(){
@@ -1314,7 +1328,7 @@ function card(){
 function rate(ok){const L=learn,w=L.deck[L.i];
   const lv=ok===true?2:ok==='mid'?1:0;
   if(!L.res.has(w.id)||L.res.get(w.id)>lv)L.res.set(w.id,lv);
-  if(w.l!==lv){w.l=lv;put(w)}
+  w.l=lv;review(w,lv);put(w);
   if(lv===2)L.known++;
   else if(lv===1){L.part++;const pos=Math.min(L.deck.length,L.i+8+(Math.random()*4|0));L.deck.splice(pos,0,w)}
   else{L.again++;const pos=Math.min(L.deck.length,L.i+3+(Math.random()*3|0));L.deck.splice(pos,0,w)}
@@ -1342,7 +1356,69 @@ document.addEventListener('keydown',e=>{
   if(!q.answered&&q.opts&&/^[1-4]$/.test(e.key)&&document.activeElement.tagName!=='INPUT')choose(+e.key-1);
 });
 
-renderList();renderQuiz();
+/* ---------- spaced review: every word sits in a box 0-5. Knowing it moves it up a box and brings it back later
+   (1, 1, 3, 7, 14, 30 days); not knowing it puts it back in box 0 for tomorrow. Practising a word early doesn't move it up. ---------- */
+const GAP=[1,1,3,7,14,30];
+const dayNo=(t=Date.now())=>Math.floor((t-new Date(t).getTimezoneOffset()*6e4)/864e5);
+const isDue=w=>w.d!=null&&w.d<=dayNo();
+const dueWords=()=>words.filter(isDue);
+function review(w,lv){const t=dayNo(),b=w.b||0,due=w.d==null||w.d<=t;
+  if(lv===2){if(due){w.b=Math.min(5,(w.d==null?0:b)+1);w.d=t+GAP[w.b]}}
+  else if(lv===1){w.b=Math.max(1,b-1);w.d=t+1}
+  else{w.b=0;w.d=t+1}
+  markDay()}
+function markDay(){const t=dayNo(),a=ls.get('vq-days',[]);if(a[a.length-1]!==t){a.push(t);ls.set('vq-days',a.slice(-400))}}
+function streak(){const a=ls.get('vq-days',[]);let t=dayNo(),n=0;if(a[a.length-1]!==t)t--;for(let i=a.length-1;i>=0&&a[i]===t;i--,t--)n++;return n}
+function todayHTML(due){
+  if(due.length)return `<div class="today"><div><b>🔁 חזרה של היום: ${due.length} מילים</b><p class="sub">מילים שכבר למדת ומחכות לחזרה, כדי שיישארו בזיכרון לאורך זמן.</p></div><button class="pri" id="dueGo">התחל חזרה</button></div>`;
+  const next=words.filter(w=>w.d!=null).reduce((m,w)=>Math.min(m,w.d),Infinity);if(!Number.isFinite(next))return '';
+  const k=next-dayNo();return `<div class="today"><div><b>✓ סיימת את החזרה של היום</b><p class="sub">החזרה הבאה ${k<=1?'מחר':`בעוד ${k} ימים`}. אפשר להמשיך במבחן רגיל.</p></div></div>`}
+
+/* ---------- backup reminder: on this site the words live only in this browser ---------- */
+function unsaved(){if(dbState==='on')return 0;const at=ls.get('vq-saved-at',0);return words.filter(w=>(w.t||0)>at).length}
+const remindHTML=()=>{const n=unsaved();return n>=20?`<div class="remind"><span>💾 ${n} מילים עוד לא נשמרו בגיבוי. אם נתוני הדפדפן יימחקו, הן ילכו לאיבוד.</span><button class="chip" data-backup type="button">שמור גיבוי</button></div>`:''};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-backup]');if(!b)return;b.disabled=true;await saveFile();renderList();if(!quiz||quiz.done)renderQuiz()});
+
+/* ---------- share chapters with one link: the words travel inside the link (after #), nothing is uploaded anywhere ---------- */
+const b64u={enc(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode(...u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec(t){t=t.replace(/-/g,'+').replace(/_/g,'/');const s=atob(t+'='.repeat((4-t.length%4)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
+async function zip(input,un){const S=un?DecompressionStream:CompressionStream;return new Uint8Array(await new Response(new Response(input).body.pipeThrough(new S('deflate-raw'))).arrayBuffer())}
+async function packList(chs){const txt=JSON.stringify({v:1,c:chs.map(c=>[c===NOCH?'':c,words.filter(w=>chOf(w)===c).map(w=>[w.en,w.he])])});
+  if(window.CompressionStream){try{return 'z'+b64u.enc(await zip(txt))}catch(e){}}
+  return 'j'+b64u.enc(new TextEncoder().encode(txt))}
+async function unpackList(t){const raw=b64u.dec(t.slice(1)),txt=new TextDecoder().decode(t[0]==='z'?await zip(raw,true):raw);const j=JSON.parse(txt);
+  if(!j||!Array.isArray(j.c))throw new Error('bad');let left=5000;
+  return j.c.filter(x=>Array.isArray(x)&&Array.isArray(x[1])).slice(0,200).map(([c,ws])=>({ch:String(c||'').trim().slice(0,80),
+    w:ws.filter(p=>Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='string'&&p[0].trim()&&p[1].trim()&&left-->0).map(p=>[p[0].slice(0,200),p[1].slice(0,300)])})).filter(x=>x.w.length)}
+async function shareLink(chs){const can=document.querySelector('link[rel=canonical]'),base=can?can.href:location.href.split('#')[0];return base+'#w='+await packList(chs)}
+async function showShare(after,chs){const old=after.nextElementSibling;if(old&&old.classList.contains('shareF')){old.remove();return}
+  const f=document.createElement('div');f.className='shareF';f.innerHTML='<span class="spin"></span>מכין קישור...';after.after(f);
+  let url;try{url=await shareLink(chs)}catch(e){f.textContent='לא הצלחתי ליצור קישור.';return}
+  const n=words.filter(w=>chs.includes(chOf(w))).length;
+  f.innerHTML=`<b></b><p class="sub" style="margin:4px 0 8px">מי שפותח את הקישור מקבל את המילים אצלו באתר, מוכנות ללימוד ולמבחן. ההתקדמות שלך לא נשלחת.${url.length>8000?' <b style="color:var(--red)">הקישור ארוך מאוד ואולי לא יעבור בכל אפליקציה. כדאי לשתף כל פרק בנפרד.</b>':''}</p>
+    <input type="text" class="ltr" readonly aria-label="הקישור"><div class="row" style="margin-top:8px"><button class="pri" type="button" data-sh="copy">העתק קישור</button>${navigator.share?'<button class="chip" type="button" data-sh="send">שלח</button>':''}<button class="chip" type="button" data-sh="x">סגור</button></div><p class="sub" data-sh="msg" style="margin-top:6px" aria-live="polite"></p>`;
+  f.querySelector('b').textContent=chs.length===1?`קישור לפרק "${chs[0]}" (${n} מילים)`:`קישור ל-${n} מילים ב-${chs.length} פרקים`;
+  const inp=f.querySelector('input'),msg=f.querySelector('[data-sh=msg]');inp.value=url;inp.onclick=()=>inp.select();
+  f.querySelector('[data-sh=copy]').onclick=async()=>{try{await navigator.clipboard.writeText(url);msg.textContent='✓ הקישור הועתק. אפשר להדביק אותו בקבוצה של הכיתה.'}catch(e){inp.focus();inp.select();msg.textContent='סימנתי את הקישור, העתק אותו ידנית.'}};
+  const sb=f.querySelector('[data-sh=send]');if(sb)sb.onclick=()=>navigator.share({title:'מילים באנגלית',text:'רשימת מילים ללימוד',url}).catch(()=>{});
+  f.querySelector('[data-sh=x]').onclick=()=>f.remove()}
+$('#shAll').onclick=()=>{if(!words.length){$('#bakMsg').textContent='אין עדיין מילים לשתף.';return}showShare($('#shAll').closest('.row'),chapters().map(c=>c[0]))};
+function closeShared(){$('#shareIn').style.display='none';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+async function readShared(){const m=location.hash.match(/^#w=([zj][A-Za-z0-9_-]+)$/);if(!m)return;const box=$('#shareIn'),inn=box.querySelector('.in');
+  let data=null;try{data=await unpackList(m[1])}catch(e){}
+  box.style.display='block';
+  if(!data||!data.length){inn.innerHTML='<b>הקישור שקיבלת לא שלם.</b><p class="sub" style="margin:4px 0 8px">אולי הוא נחתך בהעתקה. כדאי לבקש שישלחו אותו שוב.</p><button class="chip" id="shX" type="button">סגור</button>';$('#shX').onclick=closeShared;return}
+  const total=data.reduce((a,x)=>a+x.w.length,0);
+  inn.innerHTML=`<b style="font-size:18px">📥 קיבלת רשימת מילים: ${total} מילים</b><p class="sub" style="margin:4px 0 10px">${data.map(x=>esc(x.ch||NOCH)+' ('+x.w.length+')').join(' · ')}</p>
+    <div class="row"><button class="pri" id="shAdd" type="button">הוסף למילים שלי</button><button class="chip" id="shX" type="button">לא עכשיו</button></div>`;
+  $('#shX').onclick=closeShared;
+  $('#shAdd').onclick=()=>{let n=0;data.forEach(x=>x.w.forEach(([en,he])=>{if(addWord(en,he,x.ch)===true)n++}));
+    st.chs=[...new Set(data.map(x=>x.ch||NOCH))];ls.set(SET,st);closeShared();renderList();tab('quiz');renderQuiz();
+    toast(n?`נוספו ${n} מילים. אפשר להתחיל ללמוד!`:'כל המילים מהקישור כבר היו אצלך.',false)};
+  box.scrollIntoView({block:'start'})}
+window.addEventListener('hashchange',readShared);
+
+renderList();renderQuiz();readShared();
 }
 </script>
 </body>
