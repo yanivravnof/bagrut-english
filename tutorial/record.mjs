@@ -203,10 +203,9 @@ async function main() {
   });
 
   await step('לימוד בכרטיסיות', async () => {
-    await caption('2 · לימוד', 'בלשונית "לימוד" עוברים על המילים בכרטיסיות', 1800);
-    await tap('#tLearn');
-    await tap('#lstart');
-    await caption('2 · לימוד', 'חושבים על התרגום, ולוחצים על הכרטיס כדי להפוך אותו', 600);
+    await tap('#tLearn', { after: 400 });
+    await tap('#lstart', { after: 400 });
+    await caption('2 · לימוד', 'כרטיסיות: חושבים על התרגום, ולוחצים על הכרטיס כדי להפוך אותו', 1200);
     await tap('#lflip', { after: 900 });
     const rates = [['#lyes', 'ידעתי? לוחצים "ידעתי"'], ['#lmid', 'לא בטוחים? לוחצים "חלקית"'], ['#lno', 'לא ידעתי: המילה תחזור שוב בהמשך']];
     for (const [i, [btn, text]] of rates.entries()) {
@@ -214,7 +213,24 @@ async function main() {
       await caption('2 · לימוד', text, 900);
       await tap(btn, { after: 600 });
     }
-    await tap('#lend', { after: 1200 });
+    await tap('#lend', { after: 900 });
+  });
+
+  await step('מצבי לימוד: משחק התאמה', async () => {
+    await tap('#tLearn', { after: 400 });
+    check(await app.locator('#learn [data-mode]').count() === 7, 'the menu of learning modes is missing');
+    await caption('2 · לימוד', 'יש עוד דרכים ללמוד: משחק התאמה, הכתבה, זיכרון ועוד', 900);
+    await tap('#learn [data-mode="match"]', { after: 300 });
+    await tap('#gstart', { after: 300 });
+    await caption('2 · לימוד', 'משחק התאמה: לוחצים על מילה, ואז על התרגום שלה', 0);
+    for (let i = 0; i < 2; i++) {
+      const en = app.locator('#learn .gcard.ltr:not(.ok)').first(), w = (await en.innerText()).trim();
+      check(HE[w], `unexpected match card "${w}"`);
+      await tap(en, { after: 200 });
+      await tap(byText('#learn .gcard:not(.ltr):not(.ok)', HE[w]), { after: 300 });
+      check(await app.locator('#learn .gcard.ok').count() === (i + 1) * 2, 'a matched pair was not marked');
+    }
+    await caption('2 · לימוד', 'בסוף רואים זמן ושיא אישי. כל תשובה נכונה = נקודות ⭐', 1200);
   });
 
   await step('מבחן אמריקאית', async () => {
@@ -241,7 +257,7 @@ async function main() {
     await tap('#quiz [data-k="mode"][data-v="type"]');
     await caption('3 · מבחן', 'הקלדה: כותבים את התרגום בעצמכם', 1200);
     await tap('#start');
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {
       const w = (await app.locator('#quiz .word mark').innerText()).trim();
       check(HE[w], `unexpected quiz word "${w}"`);
       await typeIn('#ans', HE[w].split(',')[0], 70);
@@ -312,9 +328,8 @@ async function main() {
     await caption('6 · בדוק אותי', 'כתבתם קטע כתיבה? לוחצים "📝 בדוק אותי"', 1800);
     await tap('.exl li [data-a="ck"]');
     await tap(byText('.chk [data-pp]', 'קטע כתיבה'), { after: 500 });
-    await caption('6 · בדוק אותי', 'בדיקה חינמית, או בדיקה מלאה עם AI', 2000);
-    await tap('.chk #goFree');
-    await caption('6 · בדוק אותי', 'מקלידים או מצלמים את מה שכתבתם', 1200);
+    await caption('6 · בדוק אותי', 'בדיקה חינמית, או בדיקה מלאה עם AI', 1200);
+    await tap('.chk #goFree', { after: 400 });
     await typeIn('.chk #fwT', TXT, 18);
     await tap('.chk #fwGo');
     await app.locator('.chk #srOut').waitFor({ state: 'visible', timeout: 15000 });

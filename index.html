@@ -64,7 +64,7 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 <header>
-  <div><h1>מבחן מילים</h1><div id="sv" style="font-size:13px;opacity:.85;margin-top:4px">מתחבר לשמירה...</div>
+  <div><h1>מבחן מילים</h1><div id="sv" style="font-size:13px;opacity:.85;margin-top:4px">מתחבר לשמירה...</div><div id="gam" class="gam" hidden></div>
     <button id="tourB" type="button" style="margin-top:8px;min-height:36px;padding:0 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)">▶ סרטון הדרכה</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tLearn" aria-selected="false">לימוד</button>
@@ -125,6 +125,41 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 .lbtns .no{background:transparent;border:2px solid var(--red);color:var(--red);min-height:54px}
 .lbtns .yes{background:var(--ok);color:#fff;min-height:54px}
 .lnav{display:flex;justify-content:space-between;margin-top:10px}
+.gam{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:700;margin-top:6px}
+.gam[hidden]{display:none}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mbtn{background:transparent;border:2px solid var(--line);min-height:58px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;padding:0 12px;text-align:start;line-height:1.2}
+.mbtn[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.mbtn .mi{font-size:24px;flex:none}
+.gtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.gtop b{font-size:19px;white-space:nowrap}
+.gtop #gstat{white-space:nowrap;margin-inline-start:auto}
+@media(max-width:420px){.gtop{gap:6px}.gtop b{font-size:16px}.gtop .chip{padding:0 10px;min-height:40px}}
+.gboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gcard{min-height:76px;border:2px solid var(--line);background:transparent;font-size:17px;font-weight:700;padding:6px;line-height:1.2;overflow-wrap:anywhere}
+.gcard.sel{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 16%,transparent)}
+.gcard.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent);opacity:.75;cursor:default}
+.gcard.no{border-color:var(--red);background:color-mix(in srgb,var(--red) 18%,transparent)}
+.gcard.down{background:var(--blue);border-color:var(--blue);color:#fff;font-size:24px}
+.slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;direction:ltr;margin:4px 0 16px}
+.slots span{min-width:30px;height:46px;border-bottom:3px solid var(--line);display:grid;place-items:center;font-size:26px;font-weight:700}
+.slots .gap{border:0;min-width:14px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;direction:ltr}
+.tiles button{min-width:50px;min-height:54px;padding:0 10px;font-size:24px;font-weight:700;border:2px solid var(--line);background:transparent}
+.tiles button:disabled{opacity:.25;cursor:default}
+.tfbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tfbtns button{min-height:66px;font-size:20px;font-weight:700}
+.tfbtns .no{background:transparent;border:2px solid var(--red);color:var(--red)}
+.tfbtns .yes{background:var(--ok);color:#fff}
+.tfbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:0 0 14px}
+.tfbar i{display:block;height:100%;background:var(--hl);animation:tfbar 3s linear forwards}
+@keyframes tfbar{from{width:100%}to{width:0}}
+.dx{margin-top:8px;display:grid;gap:2px;font-weight:400}
+.dx .bad{color:var(--red);text-decoration:underline wavy}
+.dx .miss{background:color-mix(in srgb,var(--hl) 60%,transparent);border-radius:3px}
+.sent{font-size:clamp(19px,4.5vw,24px);line-height:1.5;margin:8px 0 0;text-align:left}
+.blank{display:inline-block;min-width:3em;border-bottom:3px solid var(--blue);color:var(--blue);font-weight:700}
+.blank.filled{border-color:var(--ok)}
 .lnav button{background:transparent;color:var(--soft)}
 </style>
 <section id="vLearn" class="sheet"><div class="in" id="learn"></div></section>
@@ -421,12 +456,18 @@ const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Bl
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 async function saveFile(){
   if(!words.length){$('#bakMsg').textContent='אין עדיין מילים לשמור.';return}
-  const data=JSON.stringify({app:'vocab-quiz',v:1,saved:today(),words:words.map(w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0};if(w.l!=null)r.l=w.l;if(w.b!=null)r.b=w.b;if(w.d!=null)r.d=w.d;return r})});
+  const data=JSON.stringify({app:'vocab-quiz',v:1,saved:today(),prog:{days:ls.get('vq-days',[]),points:ls.get('vq-points',0),best:ls.get('vq-best',{})},words:words.map(w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0};if(w.l!=null)r.l=w.l;if(w.b!=null)r.b=w.b;if(w.d!=null)r.d=w.d;return r})});
   if(!dl){$('#bakMsg').textContent='שמירה לקובץ לא זמינה כאן — השתמש ב"העתק כטקסט".';return}
   try{await dl.save({filename:`vocab-book-${today()}.json`,data});ls.set('vq-saved',words.length);ls.set('vq-saved-at',Date.now());$('#bakMsg').textContent=`נשמרו ${words.length} מילים לקובץ. שמור אותו במקום שתמצא אחר כך (למשל Drive או הקבצים בטלפון).`}
   catch(e){$('#bakMsg').textContent='השמירה בוטלה או נכשלה. אפשר לנסות שוב, או להשתמש ב"העתק כטקסט".'}
 }
 $('#sav').onclick=saveFile;
+/* restoring a backup adds its study days, keeps the higher points and the better personal bests */
+function mergeProg(g){
+  if(Array.isArray(g.days)){const d=[...new Set(ls.get('vq-days',[]).concat(g.days.filter(Number.isFinite)))].sort((a,b)=>a-b);ls.set('vq-days',d.slice(-400))}
+  if(Number.isFinite(+g.points))ls.set('vq-points',Math.max(ls.get('vq-points',0),+g.points));
+  if(g.best&&typeof g.best==='object'){const b=ls.get('vq-best',{});Object.entries(g.best).forEach(([k,v])=>{if(Number.isFinite(+v)&&(b[k]==null||+v<b[k]))b[k]=+v});ls.set('vq-best',b)}
+  gamUI()}
 $('#delAll').onclick=()=>{if(!words.length)return;confirmIn($('#delAll').closest('.row'),`למחוק את כל ${words.length} המילים מכל הפרקים? כדאי לשמור קודם לקובץ.`,'מחק הכל',()=>{
   const back=words.slice();back.forEach(w=>del(w.id));words=[];saveLocal();lastDel={many:back};renderList();renderQuiz();toast(`נמחקו ${back.length} מילים`,true)})};
 $('#rst').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let txt='';try{txt=await f.text()}catch(err){}
@@ -435,6 +476,7 @@ $('#rst').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
       if(addWord(x.en,x.he,String(x.ch||''))===true){n++;const w=words[words.length-1];w.c=+x.c||0;w.w=+x.w||0;['l','b','d'].forEach(k=>{if(Number.isFinite(+x[k])&&x[k]!=null)w[k]=+x[k]});put(w)}})}
   else{let ch='';txt.split('\n').forEach(l=>{const h=l.match(/^\s*#\s*(.+)$/);if(h){ch=h[1].trim();return}
       const m=l.match(/^\s*(.+?)\s*(?:\t|=|:|\s[-–—]\s|[-–—])\s*(.+)$/);if(m&&addWord(m[1],m[2],ch)===true)n++})}
+  if(j&&j.prog&&typeof j.prog==='object')mergeProg(j.prog);
   if(n)ls.set('vq-saved-at',Date.now()+1);$('#bakMsg').textContent=n?`שוחזרו ${n} מילים מהקובץ.`:'לא נמצאו מילים חדשות בקובץ (אולי הן כבר כאן).';renderList();renderQuiz()};
 $('#bak').onclick=async()=>{const txt=chapters().map(([c])=>(c===NOCH?'':'# '+c+'\n')+words.filter(w=>chOf(w)===c).map(w=>w.en+' - '+w.he).join('\n')).join('\n\n');
   try{await navigator.clipboard.writeText(txt);$('#bakMsg').textContent=`הועתקו ${words.length} מילים. הדבק אותן בהערה בטלפון או במייל לעצמך.`}
@@ -1486,8 +1528,8 @@ function typed(v){
 }
 function finish(right,note,target){
   const q=quiz.qs[quiz.i],w=q.w;q.answered=true;
-  if(right){quiz.ok++;w.c=(w.c||0)+1}else{w.w=(w.w||0)+1;quiz.miss.push(w)}
-  review(w,right?2:0);put(w);
+  if(right){quiz.ok++;w.c=(w.c||0)+1;gain(PTS)}else{w.w=(w.w||0)+1;w.l=0;quiz.miss.push(w)}
+  review(w,right?2:0);put(w);gamUI();
   const fb=$('#fb');fb.className='fb '+(right?'good':'bad');
   fb.innerHTML=right?esc(['נכון!','מצוין!','יפה מאוד!','בדיוק!'][Math.random()*4|0]+note)
     :`לא נכון. התשובה: <b class="${q.dir==='en2he'?'':'ltr'}">${esc(target||(q.dir==='en2he'?w.he:w.en))}</b>`;
@@ -1516,21 +1558,28 @@ function chapterChips(rerender){const chs=chapters();st.chs=st.chs.filter(c=>chs
    bind(el){el.querySelectorAll('[data-lch]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lch;if(i<0)st.chs=[];else{const c=chs[i][0];st.chs=st.chs.includes(c)?st.chs.filter(x=>x!==c):[...st.chs,c]}ls.set(SET,st);rerender()});
      const c=el.querySelector('[data-clr]');if(c)c.onclick=()=>{st.chs=[];ls.set(SET,st);rerender()}}}}
 function renderLearn(){
-  learn=null;const el=$('#learn');
+  learn=null;const el=$('#learn');gamUI();
   if(!words.length){el.innerHTML='<div class="empty"><p>עוד אין מילים ללמוד.</p><button class="pri" id="lgo">הוסף מילים</button></div>';$('#lgo').onclick=()=>tab('words');return}
-  st.lorder=st.lorder||'book';st.lside=st.lside||'en';
-  const cc=chapterChips(renderLearn),p=pool(),weak=p.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2)).length;
-  el.innerHTML=`<div class="setup">
-    <div><div class="word" style="font-size:clamp(30px,6vw,44px)">זמן ללמוד</div><p class="sub">כרטיסיות: רואים מילה, חושבים על התרגום, הופכים ובודקים. ${p.length} מילים נבחרו.</p></div>
+  st.lorder=st.lorder||'book';st.lside=st.lside||'en';if(!MODES.some(m=>m[0]===st.lmode))st.lmode='cards';
+  const cc=chapterChips(renderLearn),p=pool(),weak=p.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2)).length,M=MODES.find(m=>m[0]===st.lmode);
+  el.innerHTML=`<div class="setup">${dueCard()}
+    <div><div class="word" style="font-size:clamp(30px,6vw,44px)">זמן ללמוד</div><p class="sub">${p.length} מילים נבחרו. איך רוצים ללמוד?</p></div>
+    <div class="modes" role="group" aria-label="מצבי לימוד">${MODES.map(([k,ic,n])=>`<button class="mbtn" type="button" data-mode="${k}" aria-pressed="${st.lmode===k}"><span class="mi" aria-hidden="true">${ic}</span>${n}</button>`).join('')}</div>
     ${cc.html}
-    <div class="row"><span class="lbl">צד ראשון בכרטיס</span>${chips('lside',[['en','אנגלית'],['he','עברית']])}</div>
+    <p style="margin:0"><b>${M[1]} ${M[2]}:</b> ${M[3]}</p>
+    ${st.lmode==='cards'?`<div class="row"><span class="lbl">צד ראשון בכרטיס</span>${chips('lside',[['en','אנגלית'],['he','עברית']])}</div>
     <div class="row"><span class="lbl">סדר</span>${chips('lorder',[['book','כמו בספר'],['rand','מעורבב'],['weak','רק מה שעוד לא יודע'],['due','חזרה של היום']])}</div>
     ${st.lorder==='due'?`<p class="note">${p.filter(isDue).length?`${p.filter(isDue).length} מילים מחכות היום לחזרה.`:'אין היום מילים לחזרה בפרקים האלה.'}</p>`:''}
     ${st.lorder==='weak'?`<p class="note">${weak?`${weak} מילים שעוד לא נבחנת עליהן, שטעית בהן או שסימנת "חלקית".`:'כל המילים בפרקים האלה כבר ידועות לך — בחר סדר אחר.'}</p>`:''}
-    <button class="pri" id="lstart" style="min-height:54px;font-size:18px">התחל ללמוד</button></div>`;
+    <button class="pri" id="lstart" style="min-height:54px;font-size:18px">התחל ללמוד</button>`
+    :`<button class="pri" id="gstart" type="button" style="min-height:54px;font-size:18px">${M[1]} התחל</button>`}
+    <p class="note" id="gmsg" hidden></p></div>`;
   cc.bind(el);
+  el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{st.lmode=b.dataset.mode;ls.set(SET,st);renderLearn()});
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st[b.dataset.k]=b.dataset.v;ls.set(SET,st);renderLearn()});
-  $('#lstart').onclick=()=>{let d=p.slice();if(st.lorder==='rand')shuffle(d);if(st.lorder==='weak')d=d.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2));if(st.lorder==='due')d=d.filter(isDue);
+  if($('#ldue'))$('#ldue').onclick=()=>{const d=dueWords().sort((a,b)=>a.d-b.d);if(d.length){learn={deck:d,i:0,flip:false,known:0,again:0,part:0,res:new Map(),seen:new Set(),done:false};card()}};
+  if($('#gstart'))$('#gstart').onclick=()=>GAMES[st.lmode]();
+  if($('#lstart'))$('#lstart').onclick=()=>{let d=p.slice();if(st.lorder==='rand')shuffle(d);if(st.lorder==='weak')d=d.filter(w=>mastery(w)<.8||(w.l!=null&&w.l<2));if(st.lorder==='due')d=d.filter(isDue);
     if(!d.length)return;learn={deck:d,i:0,flip:false,known:0,again:0,part:0,res:new Map(),seen:new Set(),done:false};card()};
 }
 function card(){
@@ -1560,10 +1609,10 @@ function rate(ok){const L=learn,w=L.deck[L.i];
   const lv=ok===true?2:ok==='mid'?1:0;
   if(!L.res.has(w.id)||L.res.get(w.id)>lv)L.res.set(w.id,lv);
   w.l=lv;review(w,lv);put(w);
-  if(lv===2)L.known++;
+  if(lv===2){L.known++;gain(PTS)}
   else if(lv===1){L.part++;const pos=Math.min(L.deck.length,L.i+8+(Math.random()*4|0));L.deck.splice(pos,0,w)}
   else{L.again++;const pos=Math.min(L.deck.length,L.i+3+(Math.random()*3|0));L.deck.splice(pos,0,w)}
-  L.i++;L.flip=false;card()}
+  gamUI();L.i++;L.flip=false;card()}
 function learnDone(){const L=learn;L.done=true;
   const ids=[...L.res.entries()],k=ids.filter(x=>x[1]===2).length,p=ids.filter(x=>x[1]===1).length,n=ids.filter(x=>x[1]===0).length;
   const weak=ids.filter(x=>x[1]<2).map(x=>words.find(w=>w.id===x[0])).filter(Boolean);
@@ -1573,8 +1622,204 @@ function learnDone(){const L=learn;L.done=true;
     <div class="row">${weak.length?`<button class="pri" id="lweak">לחזור על ${weak.length} המילים שלא ידעתי או ידעתי חלקית</button>`:''}<button class="pri" id="ltest">למבחן על אותם פרקים</button><button class="chip" id="lagain">ללמוד שוב</button></div>`;
   if($('#lweak'))$('#lweak').onclick=()=>{learn={deck:shuffle(weak.slice()),i:0,flip:false,known:0,again:0,part:0,res:new Map(),seen:new Set(),done:false};card()};
   $('#ltest').onclick=()=>{tab('quiz');start()};$('#lagain').onclick=renderLearn}
+/* ---------- more ways to learn: every mode uses the chapters chosen above, and every answer feeds the same progress,
+   spaced review (review), streak and points. A word missed in any mode counts as "not known yet" (l=0), as in flashcards. ---------- */
+const MODES=[['cards','🗂️','כרטיסיות','רואים מילה, חושבים על התרגום, הופכים ובודקים.'],
+  ['match','🧩','משחק התאמה','6 זוגות מעורבבים: לוחצים על מילה ואז על התרגום שלה, מהר ככל האפשר.'],
+  ['dict','🎧','הכתבה','שומעים מילה באנגלית וכותבים איך מאייתים אותה. רמז: התרגום והאות הראשונה.'],
+  ['scr','🔤','אותיות מבולבלות','רואים את התרגום, ולוחצים על האותיות של המילה באנגלית לפי הסדר.'],
+  ['sent','✍️','השלמת משפט','משפט באנגלית עם מילה חסרה: בוחרים את המילה שמתאימה מתוך 4.'],
+  ['tf','⚡','נכון או לא נכון','מילה ותרגום: נכון או לא? 3 שניות לכל אחד.'],
+  ['mem','🃏','משחק זיכרון','12 קלפים הפוכים: מוצאים את הזוגות, שני קלפים בכל פעם.']];
+const PTS=10;
+function gamUI(){const el=$('#gam');if(!el)return;const s=streak(),p=ls.get('vq-points',0);el.hidden=!(s||p);
+  el.innerHTML=`<span title="כמה ימים ברצף למדת">🔥 ${s} ${s===1?'יום':'ימים'} ברצף</span><span title="10 נקודות על כל תשובה נכונה">⭐ ${p} נקודות</span>`}
+function gain(n){ls.set('vq-points',ls.get('vq-points',0)+n);gamUI()}
+/* one answer in any mode */
+function practiced(w,ok){if(ok){w.c=(w.c||0)+1;gain(PTS)}else{w.w=(w.w||0)+1;w.l=0}review(w,ok?2:0);put(w);gamUI()}
+const enClean=w=>String(w.en||'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/\s+/g,' ').trim();
+const core=w=>{const t=enClean(w),c=t.replace(/^(to|a|an|the) (?=\S)/i,'');return c||t};
+const fmtT=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+/* words for a round: the ones that need practice first (due, often missed), then a little randomness */
+function gameWords(n,ok=()=>true){const sc=w=>(w.c||0)-2*(w.w||0)-(isDue(w)?50:0)+Math.random()*3;
+  return shuffle(pool().filter(ok).sort((a,b)=>sc(a)-sc(b)).slice(0,n))}
+/* pairs that can't be confused: different English and different Hebrew */
+function pairWords(n){const se=new Set(),sh=new Set(),out=[];
+  for(const w of gameWords(200,w=>enClean(w)&&w.he)){const e=enClean(w).toLowerCase(),h=norm(w.he);if(se.has(e)||sh.has(h))continue;se.add(e);sh.add(h);out.push(w);if(out.length===n)break}return out}
+function gNeed(n,extra){const m=$('#gmsg');if(m){m.textContent=`למצב הזה צריך לפחות ${n} מילים בפרקים שבחרת${extra||''}. אפשר לבחור עוד פרקים, או להוסיף מילים.`;m.hidden=false}}
+function gTop(title,stat){return `<div class="gtop"><b>${title}</b><span class="sub" id="gstat">${stat||''}</span><button class="chip" id="gend" type="button">סיום</button></div>`}
+function bindEnd(){const b=$('#gend');if(b)b.onclick=renderLearn}
+function gDone(G,html,again){renderList();G.done=true;
+  $('#learn').innerHTML=`<div class="card" style="min-height:200px"><div>${html}</div></div>
+    <div class="row"><button class="pri" id="gagain">עוד סבב</button><button class="chip" id="gmenu">לתפריט הלימוד</button></div>`;
+  $('#gagain').onclick=again;$('#gmenu').onclick=renderLearn}
+const missList=ws=>ws.length?`<b>כדאי לחזור על:</b><ul class="mist">${ws.map(w=>`<li><span class="ltr" style="font-weight:700">${esc(enClean(w))}</span><span>${esc(w.he)}</span></li>`).join('')}</ul>`:'';
+function scoreDone(G,title,again){const n=G.ws.length;
+  gDone(G,`<p class="sub">${title}</p><div class="big">${G.ok}/${n}</div><p style="font-size:18px;margin:10px 0 0">⭐ +${G.ok*PTS} נקודות</p>`,again);
+  const miss=[...new Map(G.miss.map(w=>[w.id,w])).values()];if(miss.length)$('#learn .row').insertAdjacentHTML('beforebegin',missList(miss))}
+function bestTime(key,ms){const b=ls.get('vq-best',{}),old=b[key];if(old==null||ms<old){b[key]=ms;ls.set('vq-best',b);return {rec:true,old}}return {rec:false,old}}
+
+/* 🧩 match: 6 pairs on one board, English and Hebrew mixed */
+function startMatch(){const ws=pairWords(6);if(ws.length<3)return gNeed(3);
+  const G=learn={game:'match',done:false,ws,cards:shuffle(ws.flatMap(w=>[{w,s:'en'},{w,s:'he'}])),sel:null,left:ws.length,bad:new Set(),miss:0,t0:Date.now()};
+  $('#learn').innerHTML=gTop('🧩 משחק התאמה','⏱ <span id="gtime">0:00</span>')+`<p class="sub" style="margin-bottom:10px">לוחצים על מילה, ואז על התרגום שלה.</p>
+    <div class="gboard">${G.cards.map((c,i)=>`<button class="gcard${c.s==='en'?' ltr':''}" data-i="${i}" type="button">${esc(c.s==='en'?enClean(c.w):c.w.he)}</button>`).join('')}</div>`;bindEnd();
+  const tick=setInterval(()=>{if(learn!==G||G.done){clearInterval(tick);return}const e=$('#gtime');if(e)e.textContent=fmtT(Date.now()-G.t0)},250);
+  const btn=i=>$(`#learn .gcard[data-i="${i}"]`);
+  $('#learn').querySelectorAll('.gcard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=G.cards[i];if(c.done||G.done)return;
+    if(G.sel==null||G.sel===i||G.cards[G.sel].s===c.s){if(G.sel!=null)btn(G.sel).classList.remove('sel');
+      if(G.sel===i){G.sel=null;return}G.sel=i;b.classList.add('sel');if(c.s==='en')speak(enClean(c.w));return}
+    const a=G.cards[G.sel],ba=btn(G.sel);G.sel=null;ba.classList.remove('sel');
+    if(a.w.id===c.w.id){a.done=c.done=true;[ba,b].forEach(x=>{x.classList.add('ok');x.disabled=true});practiced(c.w,!G.bad.has(c.w.id));
+      if(!--G.left){const ms=Date.now()-G.t0,r=bestTime('match'+ws.length,ms);
+        gDone(G,`<p class="sub">🧩 משחק התאמה · ${ws.length} זוגות</p><div class="big">${fmtT(ms)}</div>
+          <p style="font-size:18px;margin:10px 0 0">${r.rec&&r.old!=null?'🏆 שיא אישי חדש!':r.rec?'🏆 זה השיא האישי הראשון שלך':`השיא האישי שלך: ${fmtT(r.old)}`}</p>
+          <p class="sub" style="margin-top:6px">${G.miss===1?'ניסיון שגוי אחד':G.miss?`${G.miss} ניסיונות שגויים`:'בלי אף טעות!'}</p>`,startMatch)}}
+    else{const en=a.s==='en'?a:c;G.bad.add(en.w.id);G.miss++;[ba,b].forEach(x=>{x.classList.add('no');setTimeout(()=>x.classList.remove('no'),600)})}})}
+
+/* 🃏 memory: 12 face-down cards; turning two that don't match is part of the game, so only matches are counted */
+function startMem(){const ws=pairWords(6);if(ws.length<3)return gNeed(3);
+  const G=learn={game:'mem',done:false,ws,cards:shuffle(ws.flatMap(w=>[{w,s:'en'},{w,s:'he'}])),open:[],left:ws.length,moves:0,t0:Date.now(),lock:false};
+  $('#learn').innerHTML=gTop('🃏 משחק זיכרון','מהלכים: <span id="gmoves">0</span>')+`<p class="sub" style="margin-bottom:10px">הופכים שני קלפים. מילה והתרגום שלה נשארים פתוחים.</p>
+    <div class="gboard">${G.cards.map((c,i)=>`<button class="gcard down${c.s==='en'?' ltr':''}" data-i="${i}" type="button" aria-label="קלף ${i+1}"><span>?</span></button>`).join('')}</div>`;bindEnd();
+  const face=(b,c,up)=>{b.classList.toggle('down',!up);b.innerHTML=up?esc(c.s==='en'?enClean(c.w):c.w.he):'<span>?</span>'};
+  $('#learn').querySelectorAll('.gcard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=G.cards[i];if(G.lock||c.done||G.open.includes(i)||G.done)return;
+    face(b,c,true);if(c.s==='en')speak(enClean(c.w));G.open.push(i);if(G.open.length<2)return;
+    G.moves++;$('#gmoves').textContent=G.moves;const [x,y]=G.open.map(k=>G.cards[k]),bx=$(`#learn .gcard[data-i="${G.open[0]}"]`);
+    if(x.w.id===y.w.id&&x.s!==y.s){x.done=y.done=true;[bx,b].forEach(e=>{e.classList.add('ok');e.disabled=true});G.open=[];practiced(x.w,true);
+      if(!--G.left){const ms=Date.now()-G.t0,b0=ls.get('vq-best',{}),old=b0['mem'+ws.length],rec=old==null||G.moves<old;if(rec){b0['mem'+ws.length]=G.moves;ls.set('vq-best',b0)}
+        setTimeout(()=>gDone(G,`<p class="sub">🃏 משחק זיכרון · ${ws.length} זוגות</p><div class="big">${G.moves} מהלכים</div>
+          <p style="font-size:18px;margin:10px 0 0">⏱ ${fmtT(ms)} · ${rec&&old!=null?'🏆 שיא אישי חדש!':rec?'🏆 זה השיא האישי הראשון שלך':`השיא שלך: ${old} מהלכים`}</p>`,startMem),500)}}
+    else{G.lock=true;setTimeout(()=>{if(learn!==G)return;G.open.forEach(k=>face($(`#learn .gcard[data-i="${k}"]`),G.cards[k],false));G.open=[];G.lock=false},900)}})}
+
+/* 🎧 dictation: forgiving about spaces and capital letters; shows exactly which letters were wrong */
+const fold=s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/\s+/g,'');
+function lcsKeep(a,b){const n=a.length,m=b.length,d=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const ka=new Array(n).fill(false),kb=new Array(m).fill(false);let i=0,j=0;
+  while(i<n&&j<m){if(a[i]===b[j]){ka[i]=kb[j]=true;i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}return [ka,kb]}
+function spellDiff(typed,target){const a=[...typed.trim()],b=[...target],[ka,kb]=lcsKeep(a.map(c=>c.toLowerCase()),b.map(c=>c.toLowerCase()));
+  const show=(s,k,cls)=>s.map((c,i)=>k[i]||c===' '?esc(c):`<span class="${cls}">${esc(c)}</span>`).join('');
+  return `<div class="dx"><div>כתבת: <b class="ltr">${show(a,ka,'bad')||'—'}</b></div><div>נכון: <b class="ltr">${show(b,kb,'miss')}</b></div></div>`}
+function startDict(){const ws=gameWords(10,w=>/[a-z]/i.test(enClean(w)));if(!ws.length)return gNeed(1);
+  const G=learn={game:'dict',done:false,ws,i:0,ok:0,miss:[]};
+  const q=()=>{if(G.i>=ws.length)return scoreDone(G,'🎧 הכתבה',startDict);const w=ws[G.i],t=core(w);
+    $('#learn').innerHTML=gTop('🎧 הכתבה',`${G.i+1}/${ws.length} · ✓ ${G.ok}`)+`<div class="card" style="min-height:170px"><div>
+      <button class="pri" id="dsay" type="button" style="min-height:60px;font-size:20px;padding:0 26px">🔊 השמע שוב</button>
+      <p style="margin:14px 0 0;font-size:18px">התרגום: <b>${esc(w.he)}</b></p><p class="sub">מתחילה באות <b class="ltr" style="font-size:18px">${esc(t[0])}</b> · ${[...t].filter(c=>c!==' ').length} אותיות</p></div></div>
+      <form class="type" id="df"><input id="dans" class="ltr" placeholder="Type what you hear" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pri">בדוק</button></form>
+      <div class="fb" id="dfb" aria-live="polite"></div><div id="dnx"></div>`;bindEnd();
+    $('#dsay').onclick=()=>speak(t);speak(t);setTimeout(()=>$('#dans')&&$('#dans').focus(),30);
+    $('#df').onsubmit=e=>{e.preventDefault();const v=$('#dans').value;if(!v.trim()||G.answered===G.i)return;G.answered=G.i;
+      const right=fold(v)===fold(t)||fold(v)===fold(enClean(w));if(right)G.ok++;else G.miss.push(w);practiced(w,right);
+      $('#dans').disabled=true;$('#dfb').className='fb '+(right?'good':'bad');
+      $('#dfb').innerHTML=right?'נכון! <b class="ltr">'+esc(t)+'</b>':'לא בדיוק.'+spellDiff(v,t);
+      $('#dnx').innerHTML=`<button class="pri next" id="dnext" type="button">${G.i===ws.length-1?'לתוצאות':'הבא'} ↵</button>`;$('#dnext').onclick=()=>{G.i++;q()};$('#dnext').focus()}};
+  q()}
+
+/* 🔤 scrambled letters: the Hebrew meaning, the English letters in a random order; ⌫ takes back the last letter */
+function startScr(){const ws=gameWords(10,w=>{const t=core(w).replace(/ /g,'');return t.length>=2&&t.length<=16});if(!ws.length)return gNeed(1);
+  const G=learn={game:'scr',done:false,ws,i:0,ok:0,miss:[]};
+  const q=()=>{if(G.i>=ws.length)return scoreDone(G,'🔤 אותיות מבולבלות',startScr);
+    const w=ws[G.i],t=core(w),letters=[...t].filter(c=>c!==' ');let tiles=letters.map((c,k)=>({c,k}));
+    for(let n=0;n<8;n++){shuffle(tiles);if(tiles.map(x=>x.c).join('').toLowerCase()!==letters.join('').toLowerCase())break}
+    const S={picked:[],tried:false,over:false};
+    const draw=()=>{let p=0;const slots=[...t].map(c=>c===' '?'<span class="gap"></span>':`<span>${S.picked[p]!=null?esc(tiles[S.picked[p++]].c):(p++,'')}</span>`).join('');
+      $('#learn').innerHTML=gTop('🔤 אותיות מבולבלות',`${G.i+1}/${ws.length} · ✓ ${G.ok}`)+`<div class="card" style="min-height:150px"><div>
+        <p class="sub">איך אומרים באנגלית?</p><div class="word" style="font-size:clamp(28px,7vw,42px)"><mark>${esc(w.he)}</mark></div></div></div>
+        <div class="slots" aria-label="המילה שלך">${slots}</div>
+        <div class="tiles">${tiles.map((x,j)=>`<button type="button" data-j="${j}" ${S.picked.includes(j)||S.over?'disabled':''}>${esc(x.c)}</button>`).join('')}</div>
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="chip" id="sback" type="button" ${S.picked.length&&!S.over?'':'disabled'}>⌫ חזרה אחורה</button>${S.over?'':'<button class="chip" id="sgive" type="button">הצג תשובה</button>'}</div>
+        <div class="fb" id="sfb" aria-live="polite"></div><div id="snx"></div>`;bindEnd();
+      $('#learn').querySelectorAll('.tiles button').forEach(b=>b.onclick=()=>{S.picked.push(+b.dataset.j);check()});
+      $('#sback').onclick=()=>{S.picked.pop();draw()};const g=$('#sgive');if(g)g.onclick=()=>end(false)};
+    const end=(right,msg)=>{S.over=true;if(right)G.ok++;else G.miss.push(w);practiced(w,right);draw();
+      $('#sfb').className='fb '+(right?'good':'bad');$('#sfb').innerHTML=(msg||(right?'נכון!':'התשובה:'))+` <b class="ltr">${esc(t)}</b>`;speak(t);
+      $('#snx').innerHTML=`<button class="pri next" id="snext" type="button">${G.i===ws.length-1?'לתוצאות':'הבא'} ↵</button>`;$('#snext').onclick=()=>{G.i++;q()};$('#snext').focus()};
+    const check=()=>{if(S.picked.length<letters.length)return draw();
+      const got=S.picked.map(j=>tiles[j].c).join('').toLowerCase();
+      if(got===letters.join('').toLowerCase())return end(!S.tried,S.tried?'תוקן! בפעם הבאה זה יהיה מהר יותר:':'נכון!');
+      S.tried=true;draw();$('#sfb').className='fb bad';$('#sfb').textContent='עוד לא. תקנו עם ⌫ חזרה אחורה, או לחצו "הצג תשובה".'};
+    draw()};
+  q()}
+
+/* ✍️ complete the sentence: example sentences from the Free Dictionary API (dictionaryapi.dev), looked up once per word and kept
+   in this browser (vq-ex). At most 25 lookups a round, 3 at a time, and none at all once the service says it is busy. */
+const exTerm=w=>bare(enClean(w).toLowerCase());
+const exOk=t=>/^[a-z][a-z'-]*( [a-z'-]+){0,2}$/.test(t);
+function exRe(t){const e=t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),st=t.includes(' ')?e:`(?:${e}|${e.replace(/e$/,'')}|${e.replace(/y$/,'i')})`;
+  return new RegExp(`\\b${st}(?:s|es|d|ed|ing)?\\b`,'i')}
+function pickEx(j,t,verb){const re=exRe(t),exact=new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'i'),all=[];
+  /* the dictionary lists a word's main senses first; a word written "to ..." is a verb */
+  (Array.isArray(j)?j:[]).forEach((e,ei)=>(e.meanings||[]).forEach((m,mi)=>(m.definitions||[]).forEach((d,di)=>{const s=String(d.example||'').trim();
+    if(!(s.length>=25&&s.length<=160&&/^["'“‘(]?[A-Z0-9]/.test(s)&&/[.!?]["'”’)]?$/.test(s)&&re.test(s)))return;
+    const pos=String(m.partOfSpeech||'');all.push({s,k:(verb?(pos==='verb'?0:100):0)+ei*30+mi*10+Math.min(di,9)+(exact.test(s)?0:4)+(s.length>110?5:0)})})));
+  all.sort((a,b)=>a.k-b.k);return all.length?all[0].s:''}
+async function findSentences(list,prog){const verbOf=new Set(list.filter(w=>/^to /i.test(enClean(w))).map(exTerm));
+  const ex=ls.get('vq-ex',{}),todo=list.map(exTerm).filter((t,i,a)=>!(t in ex)&&a.indexOf(t)===i).slice(0,25);
+  let done=0,stop='';const total=todo.length;
+  const one=async t=>{let r;try{r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(t))}catch(e){stop='offline';return}
+    if(r.status===404)ex[t]='';else if(r.status===429){stop='busy';return}else if(!r.ok){stop='down';return}
+    else{let j=null;try{j=await r.json()}catch(e){}ex[t]=pickEx(j,t,verbOf.has(t))}
+    done++;prog(done,total)};
+  await Promise.all(Array.from({length:3},async()=>{while(todo.length&&!stop)await one(todo.shift())}));
+  ls.set('vq-ex',ex);return {ex,stop}}
+async function startSent(){const p=pool().filter(w=>exOk(exTerm(w)));
+  const byT=new Map();p.forEach(w=>{if(!byT.has(exTerm(w)))byT.set(exTerm(w),w)});
+  if(byT.size<4)return gNeed(4,' (מילים בודדות באנגלית)');
+  const G=learn={game:'sent',done:false,ws:[],i:0,ok:0,miss:[]};
+  const cand=gameWords(40,w=>exOk(exTerm(w))).filter((w,i,a)=>a.findIndex(x=>exTerm(x)===exTerm(w))===i);
+  $('#learn').innerHTML=gTop('✍️ השלמת משפט','')+`<p style="margin:20px 0"><span class="spin"></span><span id="sprog">מחפש משפטים לדוגמה...</span></p>`;bindEnd();
+  const {ex,stop}=await findSentences(cand,(d,n)=>{const e=$('#sprog');if(e&&learn===G)e.textContent=`מחפש משפטים לדוגמה... ${d} מתוך ${n}`});
+  if(learn!==G)return;
+  G.ws=cand.filter(w=>ex[exTerm(w)]&&exRe(exTerm(w)).test(ex[exTerm(w)])).slice(0,10);
+  if(!G.ws.length){G.done=true;
+    $('#learn').innerHTML=gTop('✍️ השלמת משפט','')+`<div class="note" style="margin:10px 0"><b>${stop?'המילון לא זמין כרגע.':'לא מצאתי משפטים לדוגמה למילים האלה.'}</b>
+      <p style="margin:6px 0 0">${stop==='busy'?'המילון החינמי עמוס, נסו שוב בעוד כמה דקות.':stop?'בדקו את החיבור לאינטרנט ונסו שוב.':'המשפטים מגיעים ממילון חינמי, ויש בו משפטים רק לחלק מהמילים. בדרך כלל אין בו ביטויים של כמה מילים או מילים נדירות. נסו לבחור עוד פרקים, או מצב לימוד אחר.'}</p></div>
+      <button class="chip" id="gmenu" type="button">לתפריט הלימוד</button>`;$('#gmenu').onclick=renderLearn;bindEnd();return}
+  const q=()=>{if(G.i>=G.ws.length)return scoreDone(G,'✍️ השלמת משפט',startSent);
+    const w=G.ws[G.i],t=exTerm(w),s=ex[t],m=s.match(exRe(t)),parts=[s.slice(0,m.index),s.slice(m.index+m[0].length)];
+    const others=shuffle([...byT.keys()].filter(k=>k!==t)).slice(0,3),opts=shuffle([t,...others]);
+    $('#learn').innerHTML=gTop('✍️ השלמת משפט',`${G.i+1}/${G.ws.length} · ✓ ${G.ok}`)+`<div class="card" style="min-height:150px"><div>
+      <p class="sub">איזו מילה חסרה?</p><p class="ltr sent">${esc(parts[0])}<span class="blank">______</span>${esc(parts[1])}</p></div></div>
+      <div class="opts">${opts.map((o,k)=>`<button class="opt ltr" data-o="${k}" type="button"><kbd>${k+1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>
+      <div class="fb" id="xfb" aria-live="polite"></div><div id="xnx"></div>
+      <p class="sub" style="margin-top:14px">המשפטים מ-<a href="https://dictionaryapi.dev" target="_blank" rel="noopener">Free Dictionary API</a>. המילים באנגלית נשלחות לשם כדי למצוא משפטים, והמשפטים נשמרים במכשיר.</p>`;bindEnd();
+    $('#learn').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(G.answered===G.i)return;G.answered=G.i;const right=opts[+b.dataset.o]===t;
+      $('#learn').querySelectorAll('.opt').forEach((x,k)=>{x.disabled=true;if(opts[k]===t)x.classList.add('good');else if(x===b)x.classList.add('bad')});
+      if(right)G.ok++;else G.miss.push(w);practiced(w,right);
+      $('#learn .blank').textContent=m[0];$('#learn .blank').classList.add('filled');
+      $('#xfb').className='fb '+(right?'good':'bad');$('#xfb').innerHTML=(right?'נכון! ':'התשובה: ')+`<b class="ltr">${esc(m[0])}</b> = ${esc(w.he)}`;speak(s);
+      $('#xnx').innerHTML=`<button class="pri next" id="xnext" type="button">${G.i===G.ws.length-1?'לתוצאות':'הבא'} ↵</button>`;$('#xnext').onclick=()=>{G.i++;q()};$('#xnext').focus()})};
+  q()}
+
+/* ⚡ true or false, fast: half the pairs are right, half show the meaning of another word; 3 seconds each */
+const TF_MS=3000;
+function startTf(){const ws=pairWords(12);if(ws.length<4)return gNeed(4);
+  const truth=shuffle(ws.map((_,k)=>k<Math.ceil(ws.length/2)));
+  const items=ws.map((w,k)=>{if(truth[k])return {w,he:w.he,t:true};const o=shuffle(ws.filter(x=>x!==w&&norm(x.he)!==norm(w.he)))[0];return {w,he:o.he,t:false}});
+  const G=learn={game:'tf',done:false,ws,items,i:0,ok:0,miss:[],timer:null};
+  const q=()=>{if(G.i>=items.length)return scoreDone(G,'⚡ נכון או לא נכון',startTf);const it=items[G.i];
+    $('#learn').innerHTML=gTop('⚡ נכון או לא נכון',`${G.i+1}/${items.length} · ✓ ${G.ok}`)+`<div class="card" style="min-height:190px"><div>
+      <div class="word ltr" style="font-size:clamp(30px,7vw,46px)"><mark>${esc(enClean(it.w))}</mark></div><p style="font-size:24px;margin:12px 0 0">= ${esc(it.he)}</p></div></div>
+      <div class="tfbar" aria-hidden="true"><i style="animation-duration:${TF_MS}ms"></i></div>
+      <div class="tfbtns"><button class="no" id="tfn" type="button">✗ לא נכון</button><button class="yes" id="tfy" type="button">✓ נכון</button></div>
+      <div class="fb" id="tffb" aria-live="polite"></div>`;bindEnd();
+    const answer=v=>{if(G.answered===G.i||learn!==G)return;G.answered=G.i;clearTimeout(G.timer);const right=v===it.t;
+      if(right)G.ok++;else G.miss.push(it.w);practiced(it.w,right);$('#tfy').disabled=$('#tfn').disabled=true;
+      const bar=$('#learn .tfbar i');if(bar)bar.style.animationPlayState='paused';
+      $('#tffb').className='fb '+(right?'good':'bad');
+      $('#tffb').innerHTML=(v==null?'נגמר הזמן! ':right?'נכון! ':'לא נכון. ')+(it.t?'זה התרגום הנכון.':`<b class="ltr">${esc(enClean(it.w))}</b> = ${esc(it.w.he)}`);
+      setTimeout(()=>{if(learn===G){G.i++;q()}},right?700:1600)};
+    $('#tfy').onclick=()=>answer(true);$('#tfn').onclick=()=>answer(false);G.timer=setTimeout(()=>answer(null),TF_MS)};
+  q()}
+const GAMES={match:startMatch,mem:startMem,dict:startDict,scr:startScr,sent:startSent,tf:startTf};
+function dueCard(){const due=dueWords();
+  if(due.length)return `<div class="today"><div><b>📅 יש לך ${due.length} מילים לחזרה היום</b><p class="sub">חזרה חכמה: כל מילה חוזרת אחרי 1, 3, 7, 14 ו-30 יום, לפי כמה פעמים ידעת אותה. טעות מחזירה אותה להתחלה.</p></div><button class="pri" id="ldue" type="button">חזרה עכשיו</button></div>`;
+  const next=words.filter(w=>w.d!=null).reduce((m,w)=>Math.min(m,w.d),Infinity);if(!Number.isFinite(next))return '';
+  const k=next-dayNo();return `<div class="today"><div><b>📅 אין מילים לחזרה היום</b><p class="sub">החזרה החכמה הבאה ${k<=1?'מחר':`בעוד ${k} ימים`}.</p></div></div>`}
 document.addEventListener('keydown',e=>{
-  if(view!=='learn'||!learn||learn.done||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(view!=='learn'||!learn||learn.done||learn.game||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.key===' '||e.key==='Enter'){if(!learn.flip){e.preventDefault();learn.flip=true;card()}else if(e.key==='Enter'){e.preventDefault();rate(true)}}
   else if(learn.flip&&(e.key==='1'||e.key==='ArrowRight'))rate(false);
   else if(learn.flip&&(e.key==='2'||e.key==='ArrowDown'))rate('mid');
@@ -1649,7 +1894,7 @@ async function readShared(){const m=location.hash.match(/^#w=([zj][A-Za-z0-9_-]+
   box.scrollIntoView({block:'start'})}
 window.addEventListener('hashchange',readShared);
 
-renderList();renderQuiz();readShared();
+renderList();renderQuiz();readShared();gamUI();
 
 
 /* ---------- tutorial video ----------
