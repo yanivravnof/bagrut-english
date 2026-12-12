@@ -1305,14 +1305,17 @@ function openCheck(ps){
   function keySetup(msg){
     box.innerHTML=head('בדיקה מלאה עם AI')+`<p style="margin:8px 0">הבדיקה המלאה נעשית על ידי Claude, מודל AI של חברת Anthropic. משתמשים בה עם <b>מפתח API אישי</b>, ומשלמים ל-Anthropic ישירות לפי שימוש: בדרך כלל כמה סנטים לבדיקה (תלוי באורך ובמספר התמונות). לאתר הזה אין חלק בתשלום, והוא לא רואה את המפתח.</p>
       <details open style="border:2px solid var(--line);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">איך משיגים מפתח (פעם אחת, כמה דקות)</summary>
-        <ol style="margin:8px 0 0;padding-inline-start:20px;display:grid;gap:6px">
-          <li>נכנסים ל-<a href="https://platform.claude.com" target="_blank" rel="noopener">Claude Console</a> (platform.claude.com) ונרשמים. צריך להיות בן 18 לפחות. אם אתה צעיר יותר, בקש מהורה לפתוח את החשבון ולתת לך מפתח.</li>
-          <li>בעמוד <b class="ltr">Billing</b> מוסיפים אמצעי תשלום וטוענים יתרה. סכום קטן מספיק להרבה בדיקות. כדאי להגדיר שם גם מגבלת הוצאה.</li>
-          <li>בעמוד <b class="ltr">API Keys</b> לוחצים <b class="ltr">Create Key</b>, נותנים שם (למשל "בגרות") ומעתיקים את המפתח. הוא מתחיל ב-<span class="ltr">sk-ant-</span>, ומוצג רק פעם אחת.</li>
-          <li>מדביקים אותו כאן למטה.</li></ol></details>
+        <ol style="margin:8px 0 0;padding-inline-start:20px;display:grid;gap:8px">
+          <li>נכנסים ל-<a href="https://platform.claude.com" target="_blank" rel="noopener"><bdi dir="ltr">Claude Console</bdi></a> ונרשמים. צריך להיות בן 18 לפחות. אם אתה צעיר יותר, בקש מהורה לפתוח את החשבון ולתת לך מפתח.</li>
+          <li>נכנסים לעמוד <b><bdi dir="ltr" style="white-space:nowrap">API Keys</bdi></b> ולוחצים <b><bdi dir="ltr" style="white-space:nowrap">Create Key</bdi></b>.</li>
+          <li>נפתח חלון עם הכותרת:<div dir="ltr" style="text-align:left;font-weight:700;margin:4px 0">Connect to the Claude API – Where does your code run?</div>יש בו 4 אפשרויות. בוחרים את <b><bdi dir="ltr" style="white-space:nowrap">Somewhere else</bdi></b>, זו עם סמל המפתח והכיתוב <bdi dir="ltr" style="white-space:nowrap">Use an API key</bdi>.<br>לא בוחרים את <bdi dir="ltr" style="white-space:nowrap">Your own machine</bdi>, <bdi dir="ltr" style="white-space:nowrap">Cloud or Kubernetes</bdi> או <bdi dir="ltr" style="white-space:nowrap">CI pipeline</bdi>.</li>
+          <li>נותנים למפתח שם (למשל "בגרות") ויוצרים אותו.</li>
+          <li><b>מעתיקים את המפתח מיד.</b> הוא מתחיל באותיות <bdi dir="ltr" style="white-space:nowrap">sk-ant</bdi>. אחרי שסוגרים את החלון אי אפשר לראות אותו שוב, ואז צריך ליצור מפתח חדש.</li>
+          <li>מדביקים את המפתח כאן למטה ולוחצים "שמור והמשך".</li>
+          <li><b>לפני הבדיקה</b> בודקים שיש יתרה בחשבון: בעמוד <b><bdi dir="ltr" style="white-space:nowrap">Billing</bdi></b> מוסיפים אמצעי תשלום וטוענים יתרה, אם עוד אין. סכום קטן מספיק להרבה בדיקות. כדאי להגדיר שם גם מגבלת הוצאה. בלי יתרה הבדיקה לא תעבוד.</li></ol></details>
       <label for="akIn" style="display:block;font-weight:700;margin:14px 0 6px">המפתח שלך</label>
       <input type="password" id="akIn" class="ltr" dir="ltr" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" style="width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent">
-      <p style="margin:8px 0 0;border-inline-start:4px solid var(--red);padding:4px 10px;font-size:14px">⚠️ המפתח נשמר רק בדפדפן הזה, ונשלח רק ל-Anthropic (api.anthropic.com). <b>אל תשמור אותו במחשב משותף</b>, למשל בבית הספר או בספרייה: כל מי שמשתמש בדפדפן הזה יוכל לבדוק על חשבונך. אפשר למחוק אותו כאן בכל רגע.</p>
+      <p style="margin:8px 0 0;border-inline-start:4px solid var(--red);padding:4px 10px;font-size:14px">⚠️ המפתח נשמר רק בדפדפן הזה, ונשלח רק ל-Anthropic, לכתובת <bdi dir="ltr">api.anthropic.com</bdi>. <b>אל תשמור אותו במחשב משותף</b>, למשל בבית הספר או בספרייה: כל מי שמשתמש בדפדפן הזה יוכל לבדוק על חשבונך. אפשר למחוק אותו כאן בכל רגע.</p>
       ${msg?`<p style="color:var(--red);margin:10px 0 0">${esc(msg)}</p>`:''}
       <div class="row" style="margin-top:12px"><button class="pri" id="akSave">שמור והמשך</button></div>`;
     bindHead();
