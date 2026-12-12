@@ -571,7 +571,7 @@ function showRev(fails,empty,tip){
    each page: text items -> lines (by y) -> runs of English / Hebrew (by x) -> pairs "word (pos.) תרגום", one or two columns per line.
    chapter = the first English line at the top of the page, above the word pairs; a page without one continues the previous chapter. */
 const HE=/[֐-׿]/,EN=/[A-Za-z]/;
-const POS=/\(\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?(?:\s*[\/,&]\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?)*\s*\)/gi;
+const POS=/[({\[]\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?(?:\s*[\/,&]\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?)*\s*[)}\]]/gi;
 const POS1=new RegExp(POS.source+'\\s*$','i');
 function bkLines(items){
   /* Hebrew vowel marks (nikkud) are dropped: some books store "פִּצּוּץ" letter by letter, and the quiz does not need them */
@@ -605,17 +605,19 @@ const bkHe=s=>{s=s.replace(/\s+/g,' ').trim();
   /* a bracket at the end that was never opened (an OCR leftover); a comma that came as its own piece sticks to the word before it */
   if((s.match(/\)/g)||[]).length>(s.match(/\(/g)||[]).length)s=s.replace(/\)\s*$/,'');
   return s.replace(/\s+([,;])/g,'$1').replace(/^[\s:=\-–—•·,\/]+|[\s:=\-–—•·,\/]+$/g,'').trim()};
-function bkPairs(runs){
-  /* pair neighbouring English / Hebrew runs: as many pairs as possible, then the smallest gaps; a run with no partner (e.g. a word OCR missed) is skipped */
+function bkPairs(runs,pref){
+  /* pair neighbouring English / Hebrew runs: as many pairs as possible, then the smallest gaps; a run with no partner (e.g. a word OCR missed) is skipped.
+     pref ('EH' = English left of its Hebrew, or 'HE'): the side the rest of the page has, so a Hebrew word whose English was missed
+     is not given the English of the next column */
   const memo=new Map();
   const best=i=>{if(i>=runs.length-1)return {ps:[],gap:0};if(memo.has(i))return memo.get(i);
     let r=best(i+1);const a=runs[i],b=runs[i+1];
-    if(a.k!==b.k){const t=best(i+2),g=Math.max(0,b.x0-a.x1);if(t.ps.length+1>r.ps.length||t.ps.length+1===r.ps.length&&t.gap+g<r.gap)r={ps:[a.k==='E'?[a,b]:[b,a],...t.ps],gap:t.gap+g}}
+    if(a.k!==b.k&&(!pref||pref===(a.k==='E'?'EH':'HE'))){const t=best(i+2),g=Math.max(0,b.x0-a.x1);if(t.ps.length+1>r.ps.length||t.ps.length+1===r.ps.length&&t.gap+g<r.gap)r={ps:[a.k==='E'?[a,b]:[b,a],...t.ps],gap:t.gap+g}}
     memo.set(i,r);return r};
   /* an exercise line is not a word list: a blank to fill in ("to access ______ | A. להתקרב") or an answer letter;
      in a matching exercise the Hebrew next to the word is someone else's translation */
   return best(0).ps.filter(([e,h])=>!/_{3,}/.test(e.s+h.s)&&!/\|\s*[A-Ha-h]\s*[.)]?\s*$/.test(e.s)&&!/^\s*[A-Ha-h]\s*[.)]\s/.test(h.s))
-    .map(([e,h])=>({en:bkEn(e.s),he:bkHe(h.s),x0:Math.min(e.x0,h.x0),x1:Math.max(e.x1,h.x1)}))
+    .map(([e,h])=>({en:bkEn(e.s),he:bkHe(h.s),x0:Math.min(e.x0,h.x0),x1:Math.max(e.x1,h.x1),o:e.x0<h.x0?'EH':'HE'}))
     .filter(p=>/[A-Za-z]{2}/.test(p.en)&&p.en.split(' ').length<=10&&HE.test(p.he)&&p.he.split(' ').length<=12&&!/^(chapter|unit|lesson|group|part|section)\s*\d+$/i.test(p.en))}
 /* a line with only one language, just above or below a line of word pairs, is a wrapped cell of that line: join them */
 function bkMerge(lines){
@@ -630,9 +632,13 @@ function bkMerge(lines){
   const pl=lines.filter(has);
   if(pl.length>=4){const gaps=pl.slice(1).map((l,i)=>pl[i].y-l.y).sort((a,b)=>a-b),med=gaps[gaps.length>>1];
     for(let i=pl.length-1;i>0;i--){const a=pl[i-1],b=pl[i];
-      if(a.y-b.y<.6*med&&bkPairs(bkRuns(a)).length===bkPairs(bkRuns(b)).length){a.its.push(...b.its);a.its.sort((p,q)=>p.x-q.x);lines=lines.filter(l=>l!==b)}}}
+      /* ...and only in the same column: in two columns the rows of one sit a little lower than the other's */
+      const pa=bkPairs(bkRuns(a)),pb=bkPairs(bkRuns(b));
+      if(a.y-b.y<.6*med&&pa.length===pb.length&&pb.every(q=>pa.some(p=>Math.abs(p.x0-q.x0)<3*Math.max(a.h,b.h)))){a.its.push(...b.its);a.its.sort((p,q)=>p.x-q.x);lines=lines.filter(l=>l!==b)}}}
   const pairL=lines.filter(has);
-  const keep=lines.filter(l=>{if(pairL.includes(l)||!one(l))return true;
+  /* a table header ("Word  Definition") is never part of a row */
+  const hdr=l=>l.its.every(t=>/^\s*(words?|definitions?|translations?|meanings?|english|hebrew|term)\s*$/i.test(t.s));
+  const keep=lines.filter(l=>{if(pairL.includes(l)||!one(l)||hdr(l))return true;
     /* ...only when it lies inside that line's width: a table header in another column ("Word  Definition") is not part of it */
     const inside=p=>{const a=Math.min(...p.its.map(t=>t.x))-5,b=Math.max(...p.its.map(t=>t.x+t.w))+5;return l.its.every(t=>t.x>=a&&t.x+t.w<=b)};
     const near=pairL.map(p=>[p,Math.abs(p.y-l.y)]).filter(([p,d])=>d<=1.5*Math.max(p.h,l.h)&&inside(p)).sort((a,b)=>a[1]-b[1])[0];
@@ -642,8 +648,10 @@ function bkMerge(lines){
      two or three close one-language lines that together make a pair are one line */
   const out=[];
   for(let i=0;i<keep.length;i++){const l=keep[i];let done=false;
-    if(!has(l))for(const k of [3,2]){const g=keep.slice(i,i+k);if(g.length<k||g.some(x=>has(x)))continue;
+    if(!has(l)&&!hdr(l))for(const k of [3,2]){const g=keep.slice(i,i+k);if(g.length<k||g.some(x=>has(x)||hdr(x)))continue;
       if(g.some((x,j)=>j&&g[j-1].y-x.y>1.5*Math.max(x.h,g[j-1].h)))continue;
+      /* same size of letters: a big title over a small subtitle is not one cell */
+      if(Math.max(...g.map(x=>x.h))>1.3*Math.min(...g.map(x=>x.h)))continue;
       const m={y:g[0].y,h:Math.max(...g.map(x=>x.h)),its:g.flatMap(x=>x.its).sort((a,b)=>a.x-b.x)};
       if(has(m)){out.push(m);i+=k-1;done=true;break}}
     if(!done)out.push(l)}
@@ -705,7 +713,8 @@ async function ocrItems(src){const w=await ocrWorker();let {data}=await w.recogn
   const ang=skew(data);if(Math.abs(ang)>.009&&Math.abs(ang)<.35)({data}=await w.recognize(ocrClean(rotated(src,ang))));
   /* drop invisible direction marks; an "English" word with low confidence or odd characters is usually misread Hebrew; so is a lone Hebrew letter */
   const out=(data.words||[]).map(x=>({...x,text:(x.text||'').replace(/[‎‏‪-‮]/g,'').trim()}))
-    .filter(x=>x.text&&x.confidence>=25&&(HE.test(x.text)?x.text.replace(/[^֐-׿]/g,'').length>1&&!/[0-9A-Za-z]/.test(x.text):x.confidence>=45&&/^[A-Za-z'’().,\/;:\-]+$/.test(x.text)&&!/[a-z][A-Z]/.test(x.text)&&!(/^[A-Z]{2,4}$/.test(x.text)&&x.confidence<85)&&!(x.text.replace(/[^A-Za-z]/g,'').length<3&&x.confidence<85)))
+    /* a number on its own stays (the "3" of "Chapter 3" / "Group 3"); it never becomes a word */
+    .filter(x=>x.text&&x.confidence>=25&&(/^\d{1,3}[.:)]?$/.test(x.text)?x.confidence>=60:HE.test(x.text)?x.text.replace(/[^֐-׿]/g,'').length>1&&!/[0-9A-Za-z]/.test(x.text):x.confidence>=45&&/^[A-Za-z'’().,\/;:\-]+$/.test(x.text)&&!/[a-z][A-Z]/.test(x.text)&&!(/^[A-Z]{2,4}$/.test(x.text)&&x.confidence<85)&&!(x.text.replace(/[^A-Za-z]/g,'').length<3&&x.confidence<85)))
     .map(x=>{const b=x.bbox,h=Math.max(1,b.y1-b.y0);return {str:x.text,transform:[1,0,0,h,b.x0,-(b.y0+b.y1)/2],width:b.x1-b.x0,height:h}});
   out.conf=data.confidence||0;return out}
 function whiteCanvas(w,h){const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);return c}
@@ -744,7 +753,10 @@ async function bookScan(jobs){
     $('#stop').onclick=()=>{ctrl.stop=true;$('#stop').disabled=true;$('#stop').textContent='עוצר אחרי העמוד הזה...'};
     await new Promise(r=>setTimeout(r,0));
     try{const {items,ocr}=await jobs[i].get(()=>{const b=rev.querySelector('b');if(b)b.innerHTML=`<span class="spin"></span>מזהה ${esc(jobs[i].label)} (${i+1} מתוך ${jobs.length})`});if(ocr){ocrN++;ocrConf+=items.conf||0}
-      const lines=bkMerge(bkLines(items));const prs=lines.map(l=>bkPairs(bkRuns(l)));
+      const lines=bkMerge(bkLines(items));let prs=lines.map(l=>bkPairs(bkRuns(l)));
+      /* when most pairs of the page have English on the same side, pair again keeping to that side */
+      const os=prs.flat().map(p=>p.o),eh=os.filter(o=>o==='EH').length;
+      if(os.length>=3&&(eh>=.75*os.length||eh<=.25*os.length))prs=lines.map(l=>bkPairs(bkRuns(l),eh>=.75*os.length?'EH':'HE'));
       const heads=lines.flatMap(bkHeads),mains=heads.filter(h=>h.main),subs=heads.filter(h=>!h.main);
       /* a title without a number (e.g. "Computers that Know How You Feel") names the chapter, when the page has no "Chapter 3" heading */
       if(!mains.length){const t=bkTitle(lines,prs.findIndex(p=>p.length));if(t){prev=canon(t);sub=''}}
