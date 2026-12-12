@@ -1098,7 +1098,7 @@ async function ocrText(files,say){
   return {text:out.join('\n\n'),conf:files.length?conf/files.length:0}}
 
 /* ---- the student's own Anthropic key ---- */
-const KEYK='vq-anthropic-key',AI_MODEL='claude-opus-5-5';
+const KEYK='vq-anthropic-key',AI_MODEL='claude-sonnet-5-5';
 const getKey=()=>{try{return localStorage.getItem(KEYK)||''}catch(e){return ''}};
 const setKey=k=>{try{k?localStorage.setItem(KEYK,k):localStorage.removeItem(KEYK)}catch(e){}};
 let AnthropicSDK=null;
@@ -1152,7 +1152,7 @@ const AIERR={nokey:'צריך מפתח API כדי לבדוק.',bad_key:'המפת�
 const aiMsg=e=>e&&e.code==='api'?'Anthropic החזירה שגיאה: '+e.msg:(e&&AIERR[e.code])||AIERR.other;
 async function partImages(p,max){const ed=await examDoc(p);if(!ed)throw {code:'nofile'};const out=[];
   for(const n of ed.pages.slice(0,max)){const pg=await ed.doc.getPage(n);const v=pg.getViewport({scale:1});const k=Math.min(2.2,1500/Math.max(v.width,v.height));const vp=pg.getViewport({scale:k});
-    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(await toBlob(c))}
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp,intent:'print'}).promise;out.push(await toBlob(c))}
   return out}
 /* step 1 (once per part, then saved, so the same exam is not paid for twice): read the exam itself */
 async function examKey(p){
@@ -1303,7 +1303,7 @@ function openCheck(ps){
   /* ---- full check with AI ---- */
   function aiStart(){if(sampler||getKey())aiPick();else keySetup()}
   function keySetup(msg){
-    box.innerHTML=head('בדיקה מלאה עם AI')+`<p style="margin:8px 0">הבדיקה המלאה נעשית על ידי Claude, מודל AI של חברת Anthropic. משתמשים בה עם <b>מפתח API אישי</b>, ומשלמים ל-Anthropic ישירות לפי שימוש: בערך 5 עד 20 סנט לבדיקה (הערכה, תלוי באורך ובמספר התמונות). לאתר הזה אין חלק בתשלום, והוא לא רואה את המפתח.</p>
+    box.innerHTML=head('בדיקה מלאה עם AI')+`<p style="margin:8px 0">הבדיקה המלאה נעשית על ידי Claude, מודל AI של חברת Anthropic. משתמשים בה עם <b>מפתח API אישי</b>, ומשלמים ל-Anthropic ישירות לפי שימוש: בדרך כלל כמה סנטים לבדיקה (תלוי באורך ובמספר התמונות). לאתר הזה אין חלק בתשלום, והוא לא רואה את המפתח.</p>
       <details open style="border:2px solid var(--line);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">איך משיגים מפתח (פעם אחת, כמה דקות)</summary>
         <ol style="margin:8px 0 0;padding-inline-start:20px;display:grid;gap:6px">
           <li>נכנסים ל-<a href="https://platform.claude.com" target="_blank" rel="noopener">Claude Console</a> (platform.claude.com) ונרשמים. צריך להיות בן 18 לפחות. אם אתה צעיר יותר, בקש מהורה לפתוח את החשבון ולתת לך מפתח.</li>
@@ -1334,7 +1334,7 @@ function openCheck(ps){
       <div class="row"><label class="chip" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;cursor:pointer;position:relative">📷 ${photos.length?'הוסף תמונה':'צלם או בחר תמונות'}<input type="file" id="ckf" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label>
         <button class="pri" id="ckgo">בדוק עם AI</button></div>
       ${msg?`<p style="color:var(--red);margin-top:10px">${esc(msg)}</p>`:''}
-      ${!sampler?`<p class="note" style="margin-top:10px">${cur.key?'':`בבדיקה הראשונה של ${isW()?'קטע הכתיבה':'הטקסט'} הזה, ה-AI קורא גם את עמודי הבחינה. מה שהוא מבין מהם נשמר בדפדפן, כדי לא לשלם על זה שוב. `}הבדיקה עולה בערך 5 עד 20 סנט.</p>`:''}`;
+      ${!sampler?`<p class="note" style="margin-top:10px">${cur.key?'':`בבדיקה הראשונה של ${isW()?'קטע הכתיבה':'הטקסט'} הזה, ה-AI קורא גם את עמודי הבחינה. מה שהוא מבין מהם נשמר בדפדפן, כדי לא לשלם על זה שוב. `}בדרך כלל הבדיקה עולה כמה סנטים.</p>`:''}`;
     bindHead();bindKeyLine();
     const max=sampler?imgMax:6;const ta=box.querySelector('#aiT');if(ta)ta.oninput=()=>{draft=ta.value};
     box.querySelector('#ckf').onchange=e=>{let over=false;for(const f of e.target.files){if(photos.length>=max){over=true;break}photos.push({f,u:URL.createObjectURL(f)})}e.target.value='';aiPick(over?`אפשר עד ${max} תמונות בבדיקה אחת.`:'')};
