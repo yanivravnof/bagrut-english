@@ -23,7 +23,7 @@ const PHONE = { width: 390, height: 844 };
 const SLOW = +(process.env.TUTORIAL_SPEED || 1); // 1 = normal pace; smaller = faster (for quick local runs)
 
 // ---------- clear failure messages (also shown in the GitHub Actions summary) ----------
-let page = null, current = 'הכנה';
+let page = null, app = null, current = 'הכנה';
 async function fail(err) {
   const msg = String(err && err.message || err).split('\n')[0].slice(0, 300);
   const text = `Tutorial recording failed at step "${current}": ${msg}`;
@@ -95,29 +95,39 @@ async function makePdf(browser, html, file) {
 }
 
 // ---------- on-screen captions and a visible "finger" ----------
-const OVERLAY = () => {
-  const css = document.createElement('style');
-  css.textContent = `#__cap{position:fixed;left:10px;right:10px;bottom:14px;z-index:2147483646;pointer-events:none;direction:rtl;
-      background:rgba(17,24,39,.92);color:#fff;font:600 19px/1.35 Rubik,system-ui,sans-serif;padding:12px 16px;border-radius:16px;
-      box-shadow:0 8px 24px rgba(0,0,0,.35);border-inline-start:6px solid #ffd23f;transition:opacity .3s;opacity:0}
-    #__cap small{display:block;font-weight:400;font-size:14px;color:#ffd23f;margin-bottom:2px}
-    #__tap{position:fixed;z-index:2147483647;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;
-      background:rgba(255,210,63,.55);border:3px solid #ffd23f;transform:scale(0);transition:transform .18s,left .45s,top .45s}`;
-  const add = () => { if (document.getElementById('__cap')) return; document.head.appendChild(css);
-    const c = document.createElement('div'); c.id = '__cap'; document.body.appendChild(c);
-    const t = document.createElement('div'); t.id = '__tap'; document.body.appendChild(t); };
-  if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
-};
+// The video is a phone screen with a fixed caption band on top; the site runs in a frame below it, so a caption
+// never covers a button and is never cut off. Each caption: opaque white band, dark 20px text, at most two lines,
+// on screen for at least MIN_CAP ms.
+const BAND = 104, MIN_CAP = 3000;
+const WRAPPER = src => `<!doctype html><html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${FONT}<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#fff}
+  #__cap{position:fixed;top:0;left:0;right:0;height:${BAND}px;box-sizing:border-box;padding:10px 16px;background:#fff;color:#111827;
+    border-bottom:4px solid #ffd23f;direction:rtl;font-family:Rubik,system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;z-index:2}
+  #__cap small{display:block;font-size:15px;line-height:20px;font-weight:700;color:#1d4ed8}
+  #__cap .t{font-size:20px;line-height:26px;font-weight:700;max-height:52px;overflow:hidden}
+  #app{position:fixed;top:${BAND}px;left:0;width:100%;height:calc(100% - ${BAND}px);border:0;display:block}
+  #__tap{position:fixed;z-index:3;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;
+    background:rgba(255,210,63,.55);border:3px solid #ffd23f;transform:scale(0);transition:transform .18s,left .45s,top .45s}
+</style></head><body><div id="__cap"><small>מדריך</small><div class="t">מבחן מילים באנגלית</div></div>
+<iframe id="app" name="app" src="${src}" title="האתר"></iframe><div id="__tap"></div></body></html>`;
 const wait = ms => new Promise(r => setTimeout(r, ms * SLOW));
+let capAt = 0; const capLog = [];
 async function caption(part, text, ms = 2600) {
-  await page.evaluate(([p, t]) => { const c = document.getElementById('__cap'); c.innerHTML = `<small>${p}</small>${t}`; c.style.opacity = 1; }, [part, text]);
+  const left = MIN_CAP * SLOW - (Date.now() - capAt);           // the previous caption stays up long enough to read
+  if (capAt && left > 0) await new Promise(r => setTimeout(r, left));
+  if (capLog.length) capLog[capLog.length - 1].secs = (Date.now() - capAt) / 1000;
+  const fits = await page.evaluate(([p, t]) => { const c = document.getElementById('__cap'); c.querySelector('small').textContent = p;
+    const e = c.querySelector('.t'); e.textContent = t; return e.scrollHeight <= 53; }, [part, text]);
+  check(fits, `the caption "${text}" is longer than two lines`);
+  capAt = Date.now(); capLog.push({ text, secs: 0 });
   await wait(ms);
 }
 async function tap(sel, opts = {}) {
-  const loc = typeof sel === 'string' ? page.locator(sel).first() : sel;
+  const loc = typeof sel === 'string' ? app.locator(sel).first() : sel;
   await loc.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error(`could not find ${opts.name || sel} on the page`); });
   await loc.scrollIntoViewIfNeeded();
-  const b = await loc.boundingBox();
+  const b = await loc.boundingBox();   // in the coordinates of the whole video, frame included
   if (b) {
     await page.evaluate(([x, y]) => { const t = document.getElementById('__tap'); t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.transform = 'scale(1)'; }, [b.x + b.width / 2, b.y + b.height / 2]);
     await wait(500);
@@ -127,7 +137,7 @@ async function tap(sel, opts = {}) {
   await wait(opts.after ?? 700);
 }
 async function typeIn(sel, text, perChar = 55) {
-  const loc = page.locator(sel).first();
+  const loc = app.locator(sel).first();
   await loc.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error(`could not find field ${sel}`); });
   await loc.click(); await loc.fill('');
   await loc.pressSequentially(text, { delay: perChar * SLOW });
@@ -138,7 +148,7 @@ async function pick(sel, file) {
   await tap(sel, { after: 200, name: sel });
   await (await chooser).setFiles(file);
 }
-const byText = (sel, text) => page.locator(sel, { hasText: text }).first();
+const byText = (sel, text) => app.locator(sel, { hasText: text }).first();
 
 // ---------- the tour ----------
 const MANUAL = [['library', 'ספרייה'], ['weather', 'מזג אוויר'], ['beautiful', 'יפה']];
@@ -158,7 +168,6 @@ async function main() {
   });
   // the tutorial window itself must not cover the recording
   await ctx.addInitScript(() => { try { localStorage.setItem('vq-tour-off', 'true'); } catch {} });
-  await ctx.addInitScript(OVERLAY);
   page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -166,39 +175,43 @@ async function main() {
   const t0 = Date.now();
 
   await step('פתיחת האתר', async () => {
-    await page.goto(url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
-    check(await page.locator('#tWords').isVisible(), 'the tab "המילים שלי" (#tWords) is missing');
+    await page.route(url + '__tour', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: WRAPPER(url) }));
+    await page.goto(url + '__tour', { waitUntil: 'networkidle' });
+    app = page.frame({ name: 'app' });
+    check(app, 'the site did not open inside the recording frame');
+    await app.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready); await app.evaluate(() => document.fonts.ready);
+    check(await app.locator('#tWords').isVisible(), 'the tab "המילים שלי" (#tWords) is missing');
     await caption('ברוכים הבאים', 'מבחן מילים: לומדים מילים באנגלית ונבחנים עליהן — בחינם, ישר מהטלפון', 2600);
   });
 
   await step('הוספת מילים', async () => {
-    await caption('1 · הוספת מילים', 'נכנסים ל"המילים שלי"', 1600);
+    await caption('1 · הוספת מילים', 'ב"המילים שלי" כותבים מילה באנגלית ואת התרגום, ולוחצים "הוסף"', 1200);
     await tap('#tWords');
     await typeIn('#aCh', 'Unit 1', 60);
-    await caption('1 · הוספת מילים', 'כותבים מילה באנגלית ואת התרגום, ולוחצים "הוסף"', 1200);
     for (const [en, he] of MANUAL) { await typeIn('#aEn', en, 35); await typeIn('#aHe', he, 35); await tap('#addB', { after: 500 }); }
-    check(await page.locator('#list').getByText('library').count() > 0, 'a word that was added does not appear in the list');
+    check(await app.locator('#list').getByText('library').count() > 0, 'a word that was added does not appear in the list');
   });
 
   await step('הדבקת רשימה', async () => {
     await caption('1 · הוספת מילים', 'יש רשימה מוכנה? מדביקים אותה בבת אחת. ‎# פותח פרק חדש', 2200);
     await tap('summary', { name: 'הוספת הרבה מילים בבת אחת' });
-    await page.locator('#bulk').fill(['# Unit 2', ...PASTE.map(([e, h]) => `${e} - ${h}`)].join('\n'));
+    await app.locator('#bulk').fill(['# Unit 2', ...PASTE.map(([e, h]) => `${e} - ${h}`)].join('\n'));
     await wait(1200);
     await tap('#bulkB', { after: 1500 });
-    check(await page.locator('#list').getByText('journey').count() > 0, 'pasted words do not appear in the list');
+    check(await app.locator('#list').getByText('journey').count() > 0, 'pasted words do not appear in the list');
   });
 
   await step('לימוד בכרטיסיות', async () => {
     await caption('2 · לימוד', 'בלשונית "לימוד" עוברים על המילים בכרטיסיות', 1800);
     await tap('#tLearn');
     await tap('#lstart');
-    const rates = [['#lyes', 'ידעתי? לוחצים "ידעתי"'], ['#lmid', 'לא בטוחים? "חלקית"'], ['#lno', 'לא ידעתי — המילה תחזור שוב']];
-    for (const [btn, text] of rates) {
-      await caption('2 · לימוד', 'חושבים על התרגום והופכים את הכרטיס', 1000);
-      await tap('#lflip', { after: 900 });
-      await caption('2 · לימוד', text, 1000);
+    await caption('2 · לימוד', 'חושבים על התרגום, ולוחצים על הכרטיס כדי להפוך אותו', 600);
+    await tap('#lflip', { after: 900 });
+    const rates = [['#lyes', 'ידעתי? לוחצים "ידעתי"'], ['#lmid', 'לא בטוחים? לוחצים "חלקית"'], ['#lno', 'לא ידעתי: המילה תחזור שוב בהמשך']];
+    for (const [i, [btn, text]] of rates.entries()) {
+      if (i) await tap('#lflip', { after: 900 });
+      await caption('2 · לימוד', text, 900);
       await tap(btn, { after: 600 });
     }
     await tap('#lend', { after: 1200 });
@@ -212,12 +225,12 @@ async function main() {
     await tap('#start');
     await caption('3 · מבחן', 'אמריקאית: בוחרים את התרגום הנכון', 1000);
     for (let i = 0; i < MANUAL.length; i++) {
-      const w = (await page.locator('#quiz .word mark').innerText()).trim();
+      const w = (await app.locator('#quiz .word mark').innerText()).trim();
       check(HE[w], `unexpected quiz word "${w}"`);
       await tap(byText('#quiz .opt', HE[w]), { after: 1100 });
       await tap('#next', { after: 600 });
     }
-    check(await page.locator('#quiz .big').count() > 0, 'the quiz results screen did not appear');
+    check(await app.locator('#quiz .big').count() > 0, 'the quiz results screen did not appear');
     await caption('3 · מבחן', 'בסוף רואים ציון ואת המילים שכדאי לחזור עליהן', 1700);
   });
 
@@ -229,12 +242,12 @@ async function main() {
     await caption('3 · מבחן', 'הקלדה: כותבים את התרגום בעצמכם', 1200);
     await tap('#start');
     for (let i = 0; i < 2; i++) {
-      const w = (await page.locator('#quiz .word mark').innerText()).trim();
+      const w = (await app.locator('#quiz .word mark').innerText()).trim();
       check(HE[w], `unexpected quiz word "${w}"`);
       await typeIn('#ans', HE[w].split(',')[0], 70);
       await page.keyboard.press('Enter');
       await wait(1300);
-      check(await page.locator('#fb.good').count() > 0, 'a correct typed answer was not accepted');
+      check(await app.locator('#fb.good').count() > 0, 'a correct typed answer was not accepted');
       await tap('#next', { after: 500 });
     }
   });
@@ -242,17 +255,17 @@ async function main() {
   await step('סריקת ספר מילים', async () => {
     await caption('4 · סריקת ספר', 'יש לכם ספר מילים ב-PDF או צילום של דף? האתר מוצא בו את המילים', 2100);
     await tap('#tWords');
-    await page.locator('#aCh').fill('');
+    await app.locator('#aCh').fill('');
     await pick('#bookL', bookPdf);
-    await page.locator('#go').waitFor({ state: 'visible' });
+    await app.locator('#go').waitFor({ state: 'visible' });
     await caption('4 · סריקת ספר', 'אפשר לבחור אילו עמודים לסרוק', 1400);
     await tap('#go');
-    await page.locator('#revOk').waitFor({ state: 'visible', timeout: 30000 });
-    const n = await page.locator('#rev li').count();
+    await app.locator('#revOk').waitFor({ state: 'visible', timeout: 30000 });
+    const n = await app.locator('#rev li').count();
     check(n >= BOOK_WORDS.length - 1, `the word-book scan found only ${n} of ${BOOK_WORDS.length} sample words`);
     await caption('4 · סריקת ספר', 'בודקים, מתקנים אם צריך, ומוסיפים בלחיצה אחת', 2200);
     await tap('#revOk', { after: 1500 });
-    check(await page.locator('#list').getByText('routine').count() > 0, 'scanned words were not added to the list');
+    check(await app.locator('#list').getByText('routine').count() > 0, 'scanned words were not added to the list');
   });
 
   await step('בגרויות: העלאת ספר', async () => {
@@ -260,8 +273,8 @@ async function main() {
     await tap('#tExams');
     await pick('.ex-up label', examPdf);
     await tap('#exGo');
-    await page.locator('.exl li').first().waitFor({ state: 'visible', timeout: 30000 });
-    const n = await page.locator('.exl li').count();
+    await app.locator('.exl li').first().waitFor({ state: 'visible', timeout: 30000 });
+    const n = await app.locator('.exl li').count();
     check(n >= 2, `the Bagrut scan found ${n} exams instead of 2`);
     await caption('5 · בגרויות', 'הבחינות מסודרות לפי שנה ומועד', 1800);
   });
@@ -269,7 +282,7 @@ async function main() {
   await step('בגרויות: צפייה', async () => {
     await caption('5 · בגרויות', 'צופים בבחינה ישר באתר', 1200);
     await tap('.exl li [data-a="vw"]');
-    await page.locator('.viewer canvas').first().waitFor({ state: 'visible', timeout: 20000 });
+    await app.locator('.viewer canvas').first().waitFor({ state: 'visible', timeout: 20000 });
     await wait(1700);
     await tap('#vx');
   });
@@ -277,7 +290,7 @@ async function main() {
   await step('בגרויות: סימון "עשיתי"', async () => {
     await caption('5 · בגרויות', 'סיימתם בחינה? מסמנים "עשיתי" ועוקבים אחרי ההתקדמות', 1500);
     await tap('.exl li [data-a="dn"]', { after: 1600 });
-    check(await page.locator('.exl li [data-a="dn"][aria-pressed="true"]').count() > 0, '"סמן שעשיתי" did not mark the exam');
+    check(await app.locator('.exl li [data-a="dn"][aria-pressed="true"]').count() > 0, '"סמן שעשיתי" did not mark the exam');
   });
 
   await step('בגרויות: הורדה', async () => {
@@ -304,10 +317,10 @@ async function main() {
     await caption('6 · בדוק אותי', 'מקלידים או מצלמים את מה שכתבתם', 1200);
     await typeIn('.chk #fwT', TXT, 18);
     await tap('.chk #fwGo');
-    await page.locator('.chk #srOut').waitFor({ state: 'visible', timeout: 15000 });
-    check(await page.locator('.chk .qs li').count() >= 3, 'the free check did not show the length and grammar results');
+    await app.locator('.chk #srOut').waitFor({ state: 'visible', timeout: 15000 });
+    check(await app.locator('.chk .qs li').count() >= 3, 'the free check did not show the length and grammar results');
     await caption('6 · בדוק אותי', 'מקבלים ספירת מילים, טעויות עם תיקון, ומחוון לציון משוער', 2600);
-    await page.locator('.chk .box').evaluate(b => b.scrollBy({ top: 420, behavior: 'smooth' }));
+    await app.locator('.chk .box').evaluate(b => b.scrollBy({ top: 420, behavior: 'smooth' }));
     await wait(1600);
     await tap('.chk #ckx', { after: 600 });
     await page.unroute('https://api.languagetool.org/**');
@@ -317,6 +330,11 @@ async function main() {
     await caption('זהו!', 'הכל נשמר רק בדפדפן שלכם. בהצלחה בבגרות! ✨', 2800);
   });
 
+  { const left = MIN_CAP * SLOW - (Date.now() - capAt); if (left > 0) await new Promise(r => setTimeout(r, left)); }
+  capLog[capLog.length - 1].secs = (Date.now() - capAt) / 1000;
+  const short = capLog.filter(c => c.secs < MIN_CAP * SLOW / 1000 - 0.05);
+  console.log(`  captions: ${capLog.length}, shortest on screen ${Math.min(...capLog.map(c => c.secs)).toFixed(1)}s`);
+  check(!short.length, `a caption was on screen for less than ${MIN_CAP / 1000}s: "${short[0] && short[0].text}"`);
   check(!errors.length, `the page reported an error: ${errors[0]}`);
   const secs = (Date.now() - t0) / 1000;
   const video = page.video(); await ctx.close(); const webm = await video.path();
