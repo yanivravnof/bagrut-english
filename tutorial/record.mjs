@@ -169,7 +169,7 @@ async function main() {
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     check(await page.locator('#tWords').isVisible(), 'the tab "המילים שלי" (#tWords) is missing');
-    await caption('ברוכים הבאים', 'מבחן מילים: לומדים מילים באנגלית ונבחנים עליהן — בחינם, ישר מהטלפון', 3200);
+    await caption('ברוכים הבאים', 'מבחן מילים: לומדים מילים באנגלית ונבחנים עליהן — בחינם, ישר מהטלפון', 2600);
   });
 
   await step('הוספת מילים', async () => {
@@ -177,7 +177,7 @@ async function main() {
     await tap('#tWords');
     await typeIn('#aCh', 'Unit 1', 60);
     await caption('1 · הוספת מילים', 'כותבים מילה באנגלית ואת התרגום, ולוחצים "הוסף"', 1200);
-    for (const [en, he] of MANUAL) { await typeIn('#aEn', en, 50); await typeIn('#aHe', he, 50); await tap('#addB', { after: 500 }); }
+    for (const [en, he] of MANUAL) { await typeIn('#aEn', en, 35); await typeIn('#aHe', he, 35); await tap('#addB', { after: 500 }); }
     check(await page.locator('#list').getByText('library').count() > 0, 'a word that was added does not appear in the list');
   });
 
@@ -196,9 +196,9 @@ async function main() {
     await tap('#lstart');
     const rates = [['#lyes', 'ידעתי? לוחצים "ידעתי"'], ['#lmid', 'לא בטוחים? "חלקית"'], ['#lno', 'לא ידעתי — המילה תחזור שוב']];
     for (const [btn, text] of rates) {
-      await caption('2 · לימוד', 'חושבים על התרגום והופכים את הכרטיס', 1300);
+      await caption('2 · לימוד', 'חושבים על התרגום והופכים את הכרטיס', 1000);
       await tap('#lflip', { after: 900 });
-      await caption('2 · לימוד', text, 1200);
+      await caption('2 · לימוד', text, 1000);
       await tap(btn, { after: 600 });
     }
     await tap('#lend', { after: 1200 });
@@ -218,7 +218,7 @@ async function main() {
       await tap('#next', { after: 600 });
     }
     check(await page.locator('#quiz .big').count() > 0, 'the quiz results screen did not appear');
-    await caption('3 · מבחן', 'בסוף רואים ציון ואת המילים שכדאי לחזור עליהן', 2000);
+    await caption('3 · מבחן', 'בסוף רואים ציון ואת המילים שכדאי לחזור עליהן', 1700);
   });
 
   await step('מבחן הקלדה', async () => {
@@ -231,7 +231,7 @@ async function main() {
     for (let i = 0; i < 2; i++) {
       const w = (await page.locator('#quiz .word mark').innerText()).trim();
       check(HE[w], `unexpected quiz word "${w}"`);
-      await typeIn('#ans', HE[w].split(',')[0], 90);
+      await typeIn('#ans', HE[w].split(',')[0], 70);
       await page.keyboard.press('Enter');
       await wait(1300);
       check(await page.locator('#fb.good').count() > 0, 'a correct typed answer was not accepted');
@@ -240,7 +240,7 @@ async function main() {
   });
 
   await step('סריקת ספר מילים', async () => {
-    await caption('4 · סריקת ספר', 'יש לכם ספר מילים ב-PDF או צילום של דף? האתר מוצא בו את המילים', 2400);
+    await caption('4 · סריקת ספר', 'יש לכם ספר מילים ב-PDF או צילום של דף? האתר מוצא בו את המילים', 2100);
     await tap('#tWords');
     await page.locator('#aCh').fill('');
     await pick('#bookL', bookPdf);
@@ -250,7 +250,7 @@ async function main() {
     await page.locator('#revOk').waitFor({ state: 'visible', timeout: 30000 });
     const n = await page.locator('#rev li').count();
     check(n >= BOOK_WORDS.length - 1, `the word-book scan found only ${n} of ${BOOK_WORDS.length} sample words`);
-    await caption('4 · סריקת ספר', 'בודקים, מתקנים אם צריך, ומוסיפים בלחיצה אחת', 2600);
+    await caption('4 · סריקת ספר', 'בודקים, מתקנים אם צריך, ומוסיפים בלחיצה אחת', 2200);
     await tap('#revOk', { after: 1500 });
     check(await page.locator('#list').getByText('routine').count() > 0, 'scanned words were not added to the list');
   });
@@ -263,14 +263,14 @@ async function main() {
     await page.locator('.exl li').first().waitFor({ state: 'visible', timeout: 30000 });
     const n = await page.locator('.exl li').count();
     check(n >= 2, `the Bagrut scan found ${n} exams instead of 2`);
-    await caption('5 · בגרויות', 'הבחינות מסודרות לפי שנה ומועד', 2200);
+    await caption('5 · בגרויות', 'הבחינות מסודרות לפי שנה ומועד', 1800);
   });
 
   await step('בגרויות: צפייה', async () => {
     await caption('5 · בגרויות', 'צופים בבחינה ישר באתר', 1200);
     await tap('.exl li [data-a="vw"]');
     await page.locator('.viewer canvas').first().waitFor({ state: 'visible', timeout: 20000 });
-    await wait(2200);
+    await wait(1700);
     await tap('#vx');
   });
 
@@ -287,11 +287,34 @@ async function main() {
     const d = await dlP; const f = join(OUT, 'download.pdf'); await d.saveAs(f);
     const head = (await readFile(f)).subarray(0, 5).toString();
     check(head === '%PDF-', 'the downloaded exam is not a PDF file');
-    await wait(1500);
+    await wait(900);
+  });
+
+  await step('בגרויות: בדוק אותי', async () => {
+    // LanguageTool's terms forbid automated requests: the recording answers for it instead of calling the real service
+    const TXT = 'I think every student should do sport. It make us healthy and I dont feel tired.';
+    await page.route('https://api.languagetool.org/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ matches: [
+      { offset: TXT.indexOf('make'), length: 4, message: 'After ‘it’, use the third-person verb form “makes”.', replacements: [{ value: 'makes' }], rule: { issueType: 'grammar' } },
+      { offset: TXT.indexOf('dont'), length: 4, message: 'Possible spelling mistake found.', replacements: [{ value: "don't" }], rule: { issueType: 'misspelling' } }] }) }));
+    await caption('6 · בדוק אותי', 'כתבתם קטע כתיבה? לוחצים "📝 בדוק אותי"', 1800);
+    await tap('.exl li [data-a="ck"]');
+    await tap(byText('.chk [data-pp]', 'קטע כתיבה'), { after: 500 });
+    await caption('6 · בדוק אותי', 'בדיקה חינמית, או בדיקה מלאה עם AI', 2000);
+    await tap('.chk #goFree');
+    await caption('6 · בדוק אותי', 'מקלידים או מצלמים את מה שכתבתם', 1200);
+    await typeIn('.chk #fwT', TXT, 18);
+    await tap('.chk #fwGo');
+    await page.locator('.chk #srOut').waitFor({ state: 'visible', timeout: 15000 });
+    check(await page.locator('.chk .qs li').count() >= 3, 'the free check did not show the length and grammar results');
+    await caption('6 · בדוק אותי', 'מקבלים ספירת מילים, טעויות עם תיקון, ומחוון לציון משוער', 2600);
+    await page.locator('.chk .box').evaluate(b => b.scrollBy({ top: 420, behavior: 'smooth' }));
+    await wait(1600);
+    await tap('.chk #ckx', { after: 600 });
+    await page.unroute('https://api.languagetool.org/**');
   });
 
   await step('סיום', async () => {
-    await caption('זהו!', 'הכל נשמר רק בדפדפן שלכם. בהצלחה בבגרות! ✨', 3200);
+    await caption('זהו!', 'הכל נשמר רק בדפדפן שלכם. בהצלחה בבגרות! ✨', 2800);
   });
 
   check(!errors.length, `the page reported an error: ${errors[0]}`);

@@ -144,7 +144,7 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 .exl .ed select{min-height:42px;border:2px solid var(--blue);border-radius:10px;padding:0 6px}
 .exl .ed input{min-height:42px;border:2px solid var(--blue);border-radius:10px;padding:0 10px;background:transparent;width:100%}
 @media(max-width:600px){.exl li{grid-template-columns:28px minmax(0,1fr)}.exl .a{grid-column:2}.exl .ed{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.viewer{position:fixed;inset:0;z-index:20;background:#1b2230;display:flex;flex-direction:column}
+.viewer{position:fixed;inset:0;z-index:22;background:#1b2230;display:flex;flex-direction:column}
 .viewer .vh{display:flex;gap:8px;align-items:center;padding:8px max(10px,env(safe-area-inset-left));background:#111827;color:#fff}
 .viewer .vh b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .viewer .vh button{background:rgba(255,255,255,.12);color:#fff;min-height:40px;padding:0 12px}
@@ -361,7 +361,7 @@ dbState='off';setTimeout(status,0);
   renderList();if(!quiz||quiz.done)renderQuiz();
   importLibrary(d,c,meta);
   const exd=all.find(x=>x.id==='_exams');if(exd&&Array.isArray(exd.items)){exams={file:exd.file||'',pages:exd.pages||0,items:exd.items,sort:exd.sort||exams.sort,show:exd.show||'all',hideDone:!!exd.hideDone,join:exd.join!==false};
-    all.filter(d=>d.id.startsWith('_x_')).forEach(d=>{const it=exams.items.find(i=>'_x_'+i.id===d.id);if(it){if(d.key)it.key=d.key;if(d.check)it.check=d.check}});ls.set('vq-exams',exams);renderExams()}
+    all.filter(d=>d.id.startsWith('_x_')).forEach(d=>{const it=exams.items.find(i=>'_x_'+i.id===d.id);if(it){if(d.key)it.key=d.key;if(d.check)it.check=d.check;if(d.free)it.free=d.free}});ls.set('vq-exams',exams);renderExams()}
   try{c.onSnapshot(snap=>{
     if(snap.metadata&&(snap.metadata.fromCache||snap.metadata.hasPendingWrites))return;
     if(Q.size||busy)return;
@@ -809,7 +809,7 @@ const exKey=x=>(+x.year||0)*100+(SORD[x.season]||5)*10+(x.moed==='ב'?2:1)+(x.ki
 const PART={reading:'טקסט',writing:'קטע כתיבה'};
 const exTitle=x=>[(x.kind==='answers'?'פתרונות · ':'')+(SEAS[x.season]||''),x.year||'',x.moed?'מועד '+x.moed:'',x.code?'שאלון '+x.code:'',x.label||''].filter(Boolean).join(' · ')||'בחינה';
 /* answer keys and check results are kept in their own small documents, one per part */
-function saveX(p){ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_x_'+p.id).set({key:p.key||null,check:p.check||null})).catch(()=>{})}
+function saveX(p){ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_x_'+p.id).set({key:p.key||null,check:p.check||null,free:p.free||null})).catch(()=>{})}
 function saveExams(){ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_exams').set({file:exams.file,pages:exams.pages,items:exams.items.map(({key,check,...r})=>r),sort:exams.sort||'old',show:exams.show||'all',hideDone:!!exams.hideDone,join:exams.join!==false})).catch(()=>{})}
 async function pdflib(){if(window.PDFLib)return window.PDFLib;await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');return window.PDFLib}
 const EXPROMPT=k=>`You see ${k} consecutive page images from a book of Israeli English Bagrut exams (בחינות בגרות באנגלית). Number the images 1 to ${k} in the order given (ignore page numbers printed on the pages).
@@ -972,7 +972,7 @@ function renderExams(){const el=$('#exList');if(!el)return;
       const nP=e.parts.reduce((s,p)=>s+p.to-p.from+1,0);
       const title=grp?exTitle({...x,part:'',kind:'exam'}):(x.custom||exTitle(x));
       return `<li data-e="${i}" style="${dn?'opacity:.75':''}"><input type="checkbox" ${on?'checked':''} aria-label="לבחור להורדה"><div>${tag||dn?`<div>${tag}${dn?' <span class="ans-tag">✓ עשיתי</span>':''}</div>`:''}<div class="t"><span style="${dn?'text-decoration:line-through;text-decoration-color:var(--ok)':''}">${esc(title)}</span></div><div class="p">עמודים ${e.parts.map(p=>p.from+'–'+p.to).join(' + ')} · ${nP} עמ'</div></div>
-      <div class="a"><button class="chip" data-a="dn" aria-pressed="${dn}" style="${dn?'border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)':''}">${dn?'✓ עשיתי':'סמן שעשיתי'}</button>${grp?'':'<button class="chip" data-a="ed" aria-label="ערוך">✎</button>'}<button class="chip" data-a="vw">👁 צפה</button><button class="pri" data-a="dl">⬇ PDF</button>${sampler&&x.kind!=='answers'?`<button class="chip" data-a="ck" style="border-color:var(--blue);color:var(--blue)">📝 בדוק לי${e.parts.some(p=>p.check)?' ✓':''}</button>`:''}</div></li>`}).join('')}</ul>
+      <div class="a"><button class="chip" data-a="dn" aria-pressed="${dn}" style="${dn?'border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)':''}">${dn?'✓ עשיתי':'סמן שעשיתי'}</button>${grp?'':'<button class="chip" data-a="ed" aria-label="ערוך">✎</button>'}<button class="chip" data-a="vw">👁 צפה</button><button class="pri" data-a="dl">⬇ PDF</button>${e.parts.some(p=>p.kind!=='answers'&&(p.part==='reading'||p.part==='writing'))?`<button class="chip" data-a="ck" style="border-color:var(--blue);color:var(--blue)">📝 בדוק אותי${e.parts.some(p=>p.check||p.free)?' ✓':''}</button>`:''}</div></li>`}).join('')}</ul>
     <div class="row" style="margin-top:14px"><button class="pri" id="exAll" style="min-height:52px">⬇ הורד את המסומנות כקובץ אחד, לפי הסדר</button>
       ${hasAns?'<button class="chip" id="exNoAns">בטל סימון פתרונות</button>':''}<button class="chip" id="exAdd">+ הוסף בחינה ידנית</button><button class="chip" id="exDel" style="color:var(--red)">🗑 מחק את הסריקה</button></div>
     <p class="sub" id="exMsg" style="margin-top:8px">אחרי ההורדה פותחים את הקובץ ומדפיסים כרגיל.</p>`;
@@ -985,7 +985,7 @@ function renderExams(){const el=$('#exList');if(!el)return;
     const fname=`${(grp?exTitle({...x,part:'',kind:'exam'}):exTitle(x)).replace(/ · /g,' ')}${grp?' - טקסט וכתיבה':''}.pdf`;
     li.querySelector('input[type=checkbox]').onchange=ev=>{ps.forEach(p=>p.on=ev.target.checked);saveExams()};
     li.querySelector('[data-a=vw]').onclick=()=>needBook(ps,()=>exView(ps,grp?exTitle({...x,part:'',kind:'exam'}):null));
-    const ck=li.querySelector('[data-a=ck]');if(ck)ck.onclick=()=>needBook(ps,()=>openCheck(ps));
+    const ck=li.querySelector('[data-a=ck]');if(ck)ck.onclick=()=>openCheck(ps);
     li.querySelector('[data-a=dn]').onclick=()=>{const v=!ps.every(p=>p.done);ps.forEach(p=>{p.done=v;if(v)p.doneAt=today();else delete p.doneAt});saveExams();renderExams();if(v)toast('כל הכבוד! סומן שעשית',false)};
     li.querySelector('[data-a=dl]').onclick=()=>needBook(ps,()=>exDownload(ps,fname));
     if(!grp)li.querySelector('[data-a=ed]').onclick=()=>{if(li.querySelector('.ed'))return;const d=document.createElement('div');d.className='ed';
@@ -1000,7 +1000,7 @@ function renderExams(){const el=$('#exList');if(!el)return;
   $('#exAll').onclick=()=>{const sel=its.filter(x=>x.on);if(!sel.length){$('#exMsg').textContent='לא סומנה אף בחינה.';return}needBook(sel,()=>exDownload(sel,`בגרויות באנגלית - ${sel.length} בחינות.pdf`))};
   if($('#exNoAns'))$('#exNoAns').onclick=()=>{exams.items.forEach(x=>{if(x.kind==='answers')x.on=false});saveExams();renderExams()};
   $('#exDel').onclick=()=>confirmIn($('#exDel').closest('.row'),`למחוק את סריקת ספר הבגרויות (${exams.items.length} בחינות)${exams.items.some(x=>x.asset)?', כולל הבחינות ששמרת בחשבון':''}? הספר עצמו במכשיר שלך לא יימחק.`,'מחק סריקה',async()=>{
-    const ids=exams.items.map(x=>x.asset).filter(Boolean);if(col)exams.items.forEach(x=>{if(x.key||x.check)Promise.resolve(col.doc('_x_'+x.id).delete()).catch(()=>{})});
+    const ids=exams.items.map(x=>x.asset).filter(Boolean);if(col)exams.items.forEach(x=>{if(x.key||x.check||x.free)Promise.resolve(col.doc('_x_'+x.id).delete()).catch(()=>{})});
     exams={file:'',pages:0,items:[]};exPdf=null;exBytes=null;ls.set('vq-exams',exams);idb.del('book');
     if(col)Promise.resolve(col.doc('_exams').delete()).catch(()=>{});
     if(assetsNS)for(const id of ids){try{await assetsNS.delete(id)}catch(e){}}
@@ -1061,115 +1061,326 @@ async function exView(arg,gTitle){const list=Array.isArray(arg)?arg:[arg],x=list
   v.querySelector('#vdl').onclick=()=>{close();exDownload(list,`${title.replace(/ · /g,' ')}.pdf`)};
   v.querySelector('#vx').focus();
 }
-/* ---------- check my answers: photograph the solved text or writing task, Claude marks it ---------- */
-const RUBRIC=`Bagrut English writing (Modules F/G, 40 points). Judge like an experienced Bagrut examiner:
-- Content (task fulfilment): answers ALL parts of the task, relevant ideas, clear opinion/position, developed with reasons and examples, appropriate for the audience and text type.
-- Organization: introduction, body and conclusion; paragraphs; logical order; linking words.
-- Language: range and accuracy of vocabulary and grammar (tenses, agreement, word order, prepositions, articles), sentence variety.
-- Mechanics: spelling, punctuation, capital letters.
-- Length: about 120-140 words is expected for Module F/G; much shorter or longer loses points.`;
+/* ---------- "בדוק אותי": check a writing task or a reading text ----------
+   Free check (no AI): word count, grammar and spelling with LanguageTool's free public API, a self-check rubric,
+   and for a reading text the answers part of the same exam if the book has one.
+   Full check: Claude marks it. Inside the Claude app it uses the app's own access; on the open web the student pastes
+   their own Anthropic API key, kept only in this browser and sent only to api.anthropic.com. */
+const RUBRIC=`Bagrut English writing (Modules F/G), 40 points in three criteria. Judge like an experienced Bagrut examiner:
+- Content (16): answers ALL parts of the task, relevant ideas, clear position, developed with reasons and examples, suits the audience and text type.
+- Organization (8): introduction, body and conclusion; paragraphs; logical order; linking words.
+- Language (16): range and accuracy of vocabulary and grammar (tenses, agreement, word order, prepositions, articles), sentence variety, spelling and punctuation.
+- Length: about 120-140 words is expected for Module F/G unless the task says otherwise; much shorter or longer loses points.`;
+const SELF=[
+  {k:'c',name:'תוכן',max:16,lv:[[16,'עונה על כל חלקי המשימה. הרעיונות ברורים ומפותחים, עם נימוקים ודוגמאות, ומתאימים לקהל ולסוג הטקסט.'],[12,'עונה על רוב המשימה. הרעיונות ברורים, אבל חלקם לא מפותחים.'],[8,'עונה רק על חלק מהמשימה, או שהרעיונות כלליים בלי פיתוח.'],[4,'רוב הטקסט לא עונה על המשימה.'],[0,'כמעט לא נכתב, או לא קשור למשימה.']]},
+  {k:'o',name:'ארגון',max:8,lv:[[8,'יש פתיחה, גוף וסיום, פסקאות, סדר הגיוני ומילות קישור מגוונות.'],[6,'המבנה ברור, עם מעט מילות קישור.'],[4,'יש סדר חלקי: חסרות פסקאות, פתיחה או סיום.'],[2,'קשה לעקוב אחרי הסדר.'],[0,'אין מבנה.']]},
+  {k:'l',name:'שפה',max:16,lv:[[16,'אוצר מילים עשיר, משפטים מגוונים, כמעט בלי טעויות.'],[12,'שפה טובה, עם מעט טעויות שלא מפריעות להבין.'],[8,'שפה פשוטה, עם טעויות חוזרות בדקדוק ובאיות.'],[4,'הרבה טעויות שמקשות על ההבנה.'],[0,'כמעט אי אפשר להבין.']]}];
+const wordCount=t=>(String(t).match(/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g)||[]).length;
+/* LanguageTool's free public API: at most 20 requests and 75KB a minute per IP, 20KB a request. One request per check. */
+async function ltCheck(text){
+  let r;try{r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:text.slice(0,19000),language:'en-US'})})}catch(e){throw {code:'lt_offline'}}
+  if(r.status===429)throw {code:'lt_busy'};
+  if(!r.ok)throw {code:'lt_down'};
+  const j=await r.json();
+  return (j.matches||[]).slice(0,60).map(m=>({wrong:text.substr(m.offset,m.length),fix:(m.replacements||[]).slice(0,3).map(x=>x.value),msg:m.message||'',type:(m.rule&&m.rule.issueType)||''}))}
+const LTTYPE={misspelling:'איות',grammar:'דקדוק',typographical:'פיסוק והקלדה',whitespace:'רווחים',style:'סגנון',duplication:'מילה כפולה'};
+/* reading text in photos of handwriting/typing: English only, cleaned and straightened like the word-book scan */
+let ocrEn=null;
+/* Tesseract reads a lone "I" as "|" and gives each line of a page as its own line: join the lines of a sentence back together */
+const ocrTidy=s=>s.replace(/(^|\s)[|\]\[](?=\s|$)/g,'$1I').replace(/[ \t]+/g,' ').split(/\n+/).map(l=>l.trim()).filter(Boolean)
+  .reduce((a,l)=>{const p=a[a.length-1];if(p!=null&&!/[.!?:"”]$/.test(p))a[a.length-1]=p+' '+l;else a.push(l);return a},[]).join('\n');
+async function ocrText(files,say){
+  if(!ocrEn){if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');ocrEn=await Tesseract.createWorker('eng',1)}
+  const out=[];let conf=0;
+  for(let i=0;i<files.length;i++){say(i);const c=await imgCanvas(files[i]);let {data}=await ocrEn.recognize(ocrClean(c));
+    const ang=skew(data);if(Math.abs(ang)>.009&&Math.abs(ang)<.35)({data}=await ocrEn.recognize(ocrClean(rotated(c,ang))));
+    out.push(ocrTidy(data.text||''));conf+=data.confidence||0}
+  return {text:out.join('\n\n'),conf:files.length?conf/files.length:0}}
+
+/* ---- the student's own Anthropic key ---- */
+const KEYK='vq-anthropic-key',AI_MODEL='claude-opus-5-5';
+const getKey=()=>{try{return localStorage.getItem(KEYK)||''}catch(e){return ''}};
+const setKey=k=>{try{k?localStorage.setItem(KEYK,k):localStorage.removeItem(KEYK)}catch(e){}};
+let AnthropicSDK=null;
+async function anthropicSDK(){if(!AnthropicSDK){const m=await import('https://esm.sh/@anthropic-ai/sdk@1.20.0');AnthropicSDK=m.default||m.Anthropic}return AnthropicSDK}
+const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
+const S={o:p=>({type:'object',properties:p,required:Object.keys(p),additionalProperties:false}),s:{type:'string'},i:{type:'integer'},a:x=>({type:'array',items:x})};
+const SCHEMA={
+  task:S.o({task:S.s,words:S.s}),
+  key:S.o({title:S.s,questions:S.a(S.o({n:S.s,q:S.s,type:S.s,options:S.a(S.s),answer:S.s,accept:S.s,lines:S.s,points:S.i}))}),
+  writing:S.o({error:S.s,transcript:S.s,words:S.i,score:S.i,max:S.i,criteria:S.a(S.o({name:S.s,score:S.i,max:S.i,note:S.s})),good:S.a(S.s),mistakes:S.a(S.o({wrong:S.s,right:S.s,why:S.s})),tips:S.a(S.s),better:S.s}),
+  reading:S.o({error:S.s,score:S.i,max:S.i,items:S.a(S.o({n:S.s,student:S.s,status:{type:'string',enum:['ok','partial','wrong','missing']},got:S.i,points:S.i,correct:S.s,lines:S.s,note:S.s})),summary:S.s})};
+/* one request, JSON back */
+async function aiJson(prompt,images,schema){
+  if(sampler)return sampler.json(prompt,{images,modelTier:'default'});
+  const key=getKey();if(!key)throw {code:'nokey'};
+  let A;try{A=await anthropicSDK()}catch(e){throw {code:'offline'}}
+  const client=new A({apiKey:key,dangerouslyAllowBrowser:true,maxRetries:1});
+  const content=[];for(const b of images||[])content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:await b64(b)}});
+  content.push({type:'text',text:prompt});
+  let r;
+  try{r=await client.beta.messages.create({model:AI_MODEL,max_tokens:16000,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+      output_config:{effort:'high',format:{type:'json_schema',schema}},messages:[{role:'user',content}]})}
+  catch(e){throw aiErr(A,e)}
+  if(r.stop_reason==='refusal')throw {code:'refusal'};
+  if(r.stop_reason==='max_tokens')throw {code:'too_long'};
+  try{return JSON.parse((r.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''))}catch(e){throw {code:'bad_json'}}}
+function aiErr(A,e){
+  if(e instanceof A.AuthenticationError)return {code:'bad_key'};
+  if(e instanceof A.PermissionDeniedError)return {code:'no_permission'};
+  const ec=String((e&&(e.errorCode||(e.error&&e.error.error&&e.error.error.code)))||'');
+  if((A.EnforcedSpendLimitReachedError&&e instanceof A.EnforcedSpendLimitReachedError)||ec==='enforced_spend_limit_reached'||/spend limit/i.test(String(e&&e.message)))return {code:'spend_cap'};
+  if(e instanceof A.RateLimitError)return {code:'rate_limited'};
+  if(e instanceof A.APIConnectionError)return {code:'offline'};
+  if(e instanceof A.APIError){const m=String(e.apiMessage||e.message||'');
+    if(e.status===402||/credit balance/i.test(m))return {code:'no_credit'};
+    if(e.status===413)return {code:'too_big'};
+    if(e.status===400&&/image/i.test(m))return {code:'image_rejected'};
+    if(e.status>=500)return {code:'busy'};
+    return {code:'api',msg:m.slice(0,160)}}
+  return {code:'other'}}
+const AIERR={nokey:'צריך מפתח API כדי לבדוק.',bad_key:'המפתח לא תקין, או שהוא נמחק. בדוק שהעתקת את כולו (הוא מתחיל ב-sk-ant-), או צור מפתח חדש ב-Console.',
+  no_permission:'למפתח הזה אין הרשאה להשתמש ב-Claude. בדוק את ההגדרות של החשבון ב-Console.',
+  no_credit:'אין מספיק יתרה בחשבון Anthropic. טען יתרה ב-Console, בעמוד Billing, ונסה שוב.',
+  spend_cap:'החשבון הגיע למגבלת ההוצאה החודשית שלו. אפשר לשנות אותה ב-Console, או לחכות לחודש הבא.',
+  rate_limited:'יותר מדי בקשות בזמן קצר. חכה דקה ונסה שוב.',offline:'אין חיבור ל-Anthropic. בדוק את האינטרנט ונסה שוב.',
+  busy:'השרתים של Anthropic עמוסים כרגע. נסה שוב בעוד כמה דקות.',too_big:'התמונות גדולות מדי. נסה פחות תמונות.',
+  image_rejected:'אחת התמונות לא התקבלה. נסה תמונה אחרת.',no_text:'לא הצלחתי לקרוא טקסט באנגלית בתמונות. צלם שוב: ישר מלמעלה, באור טוב, שהכתב יהיה חד.',
+  no_answers:'לא מצאתי תשובות בתמונות. צלם שוב את כל הדפים, ישר ובאור טוב.',refusal:'הבדיקה לא בוצעה הפעם. נסה שוב.',
+  too_long:'התשובה של הבדיקה הייתה ארוכה מדי. נסה שוב עם פחות תמונות.',bad_json:'התקבלה תשובה לא שלמה. נסה שוב.',
+  nofile:'כדי שה-AI יקרא את הבחינה, בחר שוב את קובץ הספר.',not_granted:'צריך לאשר לאפליקציה להשתמש ב-Claude כדי לבדוק.',other:'לא הצלחתי לבדוק הפעם. נסה שוב.'};
+const aiMsg=e=>e&&e.code==='api'?'Anthropic החזירה שגיאה: '+e.msg:(e&&AIERR[e.code])||AIERR.other;
 async function partImages(p,max){const ed=await examDoc(p);if(!ed)throw {code:'nofile'};const out=[];
   for(const n of ed.pages.slice(0,max)){const pg=await ed.doc.getPage(n);const v=pg.getViewport({scale:1});const k=Math.min(2.2,1500/Math.max(v.width,v.height));const vp=pg.getViewport({scale:k});
     const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(await toBlob(c))}
   return out}
-/* step 1 (once per part, then saved): read the exam itself */
+/* step 1 (once per part, then saved, so the same exam is not paid for twice): read the exam itself */
 async function examKey(p){
   if(p.key)return p.key;
-  const imgs=await partImages(p,imgMax);
+  const imgs=await partImages(p,sampler?imgMax:8);
   const k=p.part==='writing'
-    ?await sampler.json(`These images are the writing task page(s) of an Israeli English Bagrut exam (Module F/G). Copy the writing task exactly: the instructions, the topic/question, the text type and audience, and the required length. Answer with JSON only: {"task":"...","words":"120-140"}`,{images:imgs,modelTier:'default'})
-    :await sampler.json(`These images are the pages of the reading comprehension part of an Israeli English Bagrut exam (Module F/G): a reading text followed by questions. Read the text carefully and work out the correct answer to EVERY question, as the official answer key would.
+    ?await aiJson(`These images are the writing task page(s) of an Israeli English Bagrut exam (Module F/G). Copy the writing task exactly: the instructions, the topic/question, the text type and audience, and the required length. Answer with JSON only: {"task":"...","words":"120-140"}`,imgs,SCHEMA.task)
+    :await aiJson(`These images are the pages of the reading comprehension part of an Israeli English Bagrut exam (Module F/G): a reading text followed by questions. Read the text carefully and work out the correct answer to EVERY question, as the official answer key would.
 Answer with JSON only: {"title":"text title","questions":[{"n":"1","q":"question as printed","type":"mc|open|two","options":["(i) ...","(ii) ..."],"answer":"the correct option number(s) and/or a model answer, short","accept":"what else counts as correct, key words that must appear","lines":"line numbers in the text that prove it","points":7}]}
-Keep every question in order, including sub-questions. For multiple choice give the correct option number exactly as printed (e.g. "(iii)").`,{images:imgs,modelTier:'default'});
-  if(!k||(p.part==='writing'?!k.task:!Array.isArray(k.questions)||!k.questions.length))throw {code:'nokey'};
+Keep every question in order, including sub-questions. For multiple choice give the correct option number exactly as printed (e.g. "(iii)"). Use an empty list for options of open questions.`,imgs,SCHEMA.key);
+  if(!k||(p.part==='writing'?!k.task:!Array.isArray(k.questions)||!k.questions.length))throw {code:'other'};
   p.key=k;saveX(p);return k}
-/* step 2: mark the student's photographed answers */
-async function gradeIt(p,key,photos){
-  if(p.part==='writing')return sampler.json(`You are an experienced Israeli Bagrut English examiner marking a student's writing (Module F/G). The images are photos of the student's handwritten or typed answer.
+/* step 2: mark the student's work: photos, or (writing) the text they typed */
+async function gradeIt(p,key,photos,typed){
+  if(p.part==='writing')return aiJson(`You are an experienced Israeli Bagrut English examiner marking a student's writing (Module F/G). ${typed?'The student typed their text; it is below between <<< and >>>.':'The images are photos of the student\'s handwritten or typed answer.'}
 THE TASK:
 ${key.task}
 Required length: ${key.words||'120-140'} words.
 ${RUBRIC}
-Read the student's text (transcribe it faithfully, keeping their mistakes). Then mark it. Be honest and specific, encouraging but not inflated.
+${typed?`THE STUDENT'S TEXT:\n<<<\n${typed}\n>>>\n`:''}Read the student's text (${typed?'it is given above':'transcribe it faithfully, keeping their mistakes'}). Then mark it. Be honest and specific, encouraging but not inflated.
 Write all feedback in simple HEBREW (the student is a Hebrew-speaking high-school student); quote English words/sentences from their text in English.
 Answer with JSON only:
-{"transcript":"...","words":123,"score":28,"max":40,
- "criteria":[{"name":"תוכן","score":12,"max":16,"note":"..."},{"name":"ארגון","score":6,"max":8,"note":"..."},{"name":"שפה","score":8,"max":12,"note":"..."},{"name":"איות ופיסוק","score":2,"max":4,"note":"..."}],
+{"error":"","transcript":"...","words":123,"score":28,"max":40,
+ "criteria":[{"name":"תוכן","score":12,"max":16,"note":"..."},{"name":"ארגון","score":6,"max":8,"note":"..."},{"name":"שפה","score":10,"max":16,"note":"..."}],
  "good":["what they did well, in Hebrew"],
  "mistakes":[{"wrong":"exact words from their text","right":"corrected English","why":"short Hebrew explanation"}],
  "tips":["2-4 concrete Hebrew tips to raise the grade"],
  "better":"one or two sentences of their text rewritten at a higher level (English)"}
-If the photos show no writing, answer {"error":"no_text"}.`,{images:photos,modelTier:'default'});
-  return sampler.json(`You are an experienced Israeli Bagrut English examiner marking a student's answers to a reading comprehension part (Module F/G). The images are photos of the student's answers (circled options, ticks, written answers), possibly on the exam pages themselves.
+If there is no English writing to mark, set "error" to "no_text" and leave the rest empty.`,photos,SCHEMA.writing);
+  return aiJson(`You are an experienced Israeli Bagrut English examiner marking a student's answers to a reading comprehension part (Module F/G). The images are photos of the student's answers (circled options, ticks, written answers), possibly on the exam pages themselves.
 THE QUESTIONS AND THE ANSWER KEY:
 ${JSON.stringify(key.questions)}
-For EACH question in the key: read what the student answered (copy it), decide if it is correct, partly correct or wrong, award points like a Bagrut examiner (open answers: right idea and information from the text counts even with small language mistakes; copying the wrong part of the text, or missing a required element, loses points), and explain in simple HEBREW why. When wrong, give the correct answer and say where in the text it is (line numbers).
+For EACH question in the key: read what the student answered (copy it), decide if it is correct, partly correct or wrong, award points like a Bagrut examiner (open answers: right idea and information from the text counts even with small language mistakes; copying the wrong part of the text, or missing a required element, loses points), and explain in simple HEBREW why. Always give the correct answer and the line numbers in the text that prove it.
 If an answer is not visible in the photos, mark status "missing".
 Answer with JSON only:
-{"score":70,"max":100,"items":[{"n":"1","student":"(ii)","status":"ok|partial|wrong|missing","got":7,"points":7,"correct":"(ii)","note":"Hebrew explanation"}],"summary":"2-3 Hebrew sentences: what went well and what to practise"}
-If the photos show no answers at all, answer {"error":"no_answers"}.`,{images:photos,modelTier:'default'})}
+{"error":"","score":70,"max":100,"items":[{"n":"1","student":"(ii)","status":"ok|partial|wrong|missing","got":7,"points":7,"correct":"(ii)","lines":"12-14","note":"Hebrew explanation"}],"summary":"2-3 Hebrew sentences: what went well and what to practise"}
+If the photos show no answers at all, set "error" to "no_answers" and leave the rest empty.`,photos,SCHEMA.reading)}
+const sameBagrut=(a,b)=>a.year&&a.year===b.year&&a.season===b.season&&(a.moed||'א')===(b.moed||'א')&&(!a.code||!b.code||a.code===b.code);
 function openCheck(ps){
   const parts=ps.filter(p=>p.part==='reading'||p.part==='writing');if(!parts.length)return;
-  let cur=parts[0],photos=[],busy=false,ctl={stop:false};
-  const w=document.createElement('div');w.className='chk';w.setAttribute('role','dialog');
+  let cur=parts[0],photos=[],busy=false,ctl={stop:false},draft=null;
+  const w=document.createElement('div');w.className='chk';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
   w.innerHTML='<div class="box"></div>';document.body.appendChild(w);document.body.style.overflow='hidden';
   const box=w.querySelector('.box');
-  const close=()=>{ctl.stop=true;photos.forEach(f=>URL.revokeObjectURL(f.u));w.remove();document.body.style.overflow='';renderExams()};
+  const freePhotos=()=>{photos.forEach(f=>URL.revokeObjectURL(f.u));photos=[]};
+  const close=()=>{ctl.stop=true;freePhotos();w.remove();document.body.style.overflow='';document.removeEventListener('keydown',escK);renderExams()};
+  const escK=e=>{if(e.key==='Escape'&&!busy&&!document.querySelector('.viewer'))close()};document.addEventListener('keydown',escK);
   w.onclick=e=>{if(e.target===w&&!busy)close()};
-  const head=()=>`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>📝 בדיקת ${cur.part==='writing'?'קטע הכתיבה':'הטקסט'}</h2><p class="sub">${esc(exTitle({...cur,part:'',kind:'exam'}))}</p></div><button class="chip" id="ckx" aria-label="סגור">✕</button></div>
-    ${parts.length>1?`<div class="row" style="margin:10px 0">${parts.map((p,i)=>`<button class="chip" data-pp="${i}" aria-pressed="${p===cur}">${p.part==='writing'?'קטע כתיבה':'טקסט'}${p.check?' ✓':''}</button>`).join('')}</div>`:''}`;
+  const isW=()=>cur.part==='writing';
+  const head=(sub)=>`<div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h2>📝 בדוק אותי${sub?' · '+sub:''}</h2><p class="sub">${esc(exTitle({...cur,part:'',kind:'exam'}))} · ${isW()?'קטע כתיבה':'טקסט'}</p></div><button class="chip" id="ckx" aria-label="סגור">✕</button></div>
+    ${parts.length>1&&!sub?`<div class="row" style="margin:10px 0">${parts.map((p,i)=>`<button class="chip" data-pp="${i}" aria-pressed="${p===cur}">${p.part==='writing'?'קטע כתיבה':'טקסט'}${p.check||p.free?' ✓':''}</button>`).join('')}</div>`:''}
+    ${sub?'<button class="chip" id="ckback" style="margin:8px 0 4px">→ חזרה</button>':''}`;
   function bindHead(){box.querySelector('#ckx').onclick=()=>{if(!busy)close()};
-    box.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{if(busy)return;cur=parts[+b.dataset.pp];photos=[];cur.check?showResult(cur.check):pick()})}
-  function pick(msg){
-    box.innerHTML=head()+`<p style="margin:12px 0 4px">${cur.part==='writing'?'צלם את הקטע שכתבת. אפשר כמה תמונות אם הוא על יותר מדף אחד.':'צלם את התשובות שלך: הדפים שבהם הקפת וכתבת תשובות, או דף תשובות נפרד.'}</p>
-      <p class="sub">עד ${imgMax} תמונות · צלם ישר מלמעלה, באור טוב, שהכתב יהיה חד וקריא.</p>
+    const bk=box.querySelector('#ckback');if(bk)bk.onclick=()=>{if(!busy){freePhotos();home()}};
+    box.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{if(busy)return;cur=parts[+b.dataset.pp];freePhotos();draft=null;home()})}
+  const fmtScore=(a,b)=>`${a}<span class="sub">/${b}</span>`;
+  /* ---- start: choose a kind of check ---- */
+  function home(){
+    const f=cur.free,c=cur.check;
+    box.innerHTML=head()+`<div class="opts" style="margin-top:12px">
+      <button class="opt" id="goFree" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;padding:12px 14px;min-height:0"><b>🆓 בדיקה חינמית</b><span class="sub" style="display:block;margin-top:4px">${isW()?'ספירת מילים, בדיקת דקדוק ואיות, ומחוון לבדיקה עצמית. בלי AI.':'השוואה לפתרונות שבספר, אם יש בו פתרונות לבחינה הזו. בלי AI.'}</span></button>
+      <button class="opt" id="goAI" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;padding:12px 14px;min-height:0"><b>🤖 בדיקה מלאה עם AI</b><span class="sub" style="display:block;margin-top:4px">${isW()?'ציון משוער לפי המחוון, טעויות עם תיקון והסבר, וטיפים.':'ציון ופירוט לכל שאלה: נכון או לא, התשובה הנכונה, השורות בטקסט והסבר.'} ${sampler?'דרך Claude.':'עם מפתח API אישי שלך ב-Anthropic (בתשלום ל-Anthropic).'}</span></button></div>
+      ${f||c?`<b style="display:block;margin-top:16px">הבדיקות האחרונות</b><ul class="qs">
+        ${f?`<li><div class="qh"><span>🆓 חינמית · ${esc(f.date||'')}</span><span>${f.score!=null?fmtScore(f.score,f.max||40):''}</span></div><div class="sub">${isW()?`${f.words} מילים · ${f.lt?f.lt.length+' הערות דקדוק ואיות':'בלי בדיקת דקדוק'}`:'בדיקה מול הפתרונות'}</div><button class="chip" id="lastFree" style="margin-top:6px">הצג</button></li>`:''}
+        ${c?`<li><div class="qh"><span>🤖 AI · ${esc(c.date||'')}</span><span>${fmtScore(+c.score||0,+c.max||0)}</span></div><button class="chip" id="lastAI" style="margin-top:6px">הצג</button></li>`:''}</ul>`:''}`;
+    bindHead();
+    box.querySelector('#goFree').onclick=()=>isW()?freeWriting():freeReading();
+    box.querySelector('#goAI').onclick=()=>aiStart();
+    const lf=box.querySelector('#lastFree');if(lf)lf.onclick=()=>isW()?freeWritingResult(cur.free):freeReading();
+    const la=box.querySelector('#lastAI');if(la)la.onclick=()=>showResult(cur.check)}
+
+  /* ---- free check of a writing task ---- */
+  function freeWriting(msg){
+    const f=cur.free||{},range=f.range||[120,140];
+    const text=draft!=null?draft:(f.text||'');
+    box.innerHTML=head('בדיקה חינמית')+`<p style="margin:8px 0 6px">הקלד את מה שכתבת, או צלם את הדף. הטקסט שזוהה מהתמונה יופיע כאן, ואפשר לתקן אותו לפני הבדיקה.</p>
+      <textarea id="fwT" class="ltr" dir="ltr" rows="9" spellcheck="false" placeholder="Write or paste your text here..." style="width:100%;font-size:16px;line-height:1.5">${esc(text)}</textarea>
+      <div class="row" style="justify-content:space-between;margin-top:6px"><label class="chip" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;position:relative">📷 צלם את מה שכתבת<input type="file" id="fwP" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label><span class="sub" id="fwN"></span></div>
+      <p class="sub" id="fwO" style="margin:6px 0 0">זיהוי מתמונה עובד טוב עם הקלדה או כתב יד ברור, ופחות טוב עם כתב יד מחובר. כדאי לעבור על הטקסט לפני הבדיקה.</p>
+      <div class="row" style="margin-top:12px;gap:6px"><span>אורך נדרש:</span><input type="number" id="fwMin" min="10" max="2000" value="${range[0]}" aria-label="מספר מילים מינימלי" style="width:84px;min-height:42px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:transparent">
+        <span>עד</span><input type="number" id="fwMax" min="10" max="2000" value="${range[1]}" aria-label="מספר מילים מקסימלי" style="width:84px;min-height:42px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:transparent"><span>מילים</span></div>
+      ${msg?`<p style="color:var(--red);margin:10px 0 0">${esc(msg)}</p>`:''}
+      <div class="row" style="margin-top:12px"><button class="pri" id="fwGo">בדוק</button></div>
+      <p class="note" style="margin-top:10px">בדיקת הדקדוק והאיות נעשית ב-<a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a>: הטקסט נשלח לשרת שלהם לבדיקה (<a href="https://languagetool.org/legal/privacy" target="_blank" rel="noopener">מדיניות הפרטיות שלהם</a>). כל השאר נבדק כאן, במכשיר.</p>`;
+    bindHead();
+    const ta=box.querySelector('#fwT'),cnt=()=>{box.querySelector('#fwN').textContent=wordCount(ta.value)+' מילים'};cnt();
+    ta.oninput=()=>{draft=ta.value;cnt()};
+    box.querySelector('#fwP').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length||busy)return;busy=true;const o=box.querySelector('#fwO');
+      try{const r=await ocrText(fs,i=>{o.innerHTML=`<span class="spin"></span>מזהה את הטקסט ${fs.length>1?`בתמונה ${i+1} מתוך ${fs.length}`:'בתמונה'}... (בפעם הראשונה זה לוקח קצת יותר)`});
+        busy=false;if(!r.text.trim()){o.innerHTML='<span style="color:var(--red)">לא זוהה טקסט בתמונה.</span> צלם ישר מלמעלה, באור טוב, כשהדף ממלא את התמונה.';return}
+        ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+r.text;draft=ta.value;cnt();
+        o.innerHTML=`✓ הטקסט זוהה. <b>עבור עליו ותקן</b> מה שזוהה לא נכון, ואז לחץ "בדוק".${r.conf<70?' <span style="color:var(--red)">הזיהוי לא בטוח, כנראה יש בו כמה טעויות.</span> לתוצאה טובה יותר: צלם ישר, באור טוב, כשהדף ממלא את התמונה.':''}`}
+      catch(err){busy=false;o.innerHTML='<span style="color:var(--red)">לא הצלחתי לטעון את מנוע הזיהוי. בדוק את החיבור לאינטרנט, או הקלד את הטקסט.</span>'}};
+    box.querySelector('#fwGo').onclick=async()=>{if(busy)return;const t=ta.value.trim();if(wordCount(t)<3){freeWriting('כתוב או צלם קודם את הטקסט שלך.');return}
+      let a=+box.querySelector('#fwMin').value|0,b=+box.querySelector('#fwMax').value|0;if(a<1)a=120;if(b<a)b=a;
+      busy=true;box.querySelector('#fwGo').innerHTML='<span class="spin"></span>בודק...';
+      let lt=null,ltErr='';try{lt=await ltCheck(t)}catch(err){ltErr=err.code}
+      busy=false;const prev=cur.free||{};
+      cur.free={date:today(),text:t,words:wordCount(t),range:[a,b],lt,ltErr,self:prev.text===t||prev.self?prev.self||{}:{},score:null,max:40};
+      cur.free.score=selfScore(cur.free.self);draft=null;saveX(cur);freeWritingResult(cur.free)}}
+  const selfScore=s=>SELF.every(c=>s&&s[c.k]!=null)?SELF.reduce((a,c)=>a+s[c.k],0):null;
+  function freeWritingResult(f){
+    const [a,b]=f.range||[120,140],wc=f.words;
+    const lenMsg=wc<a?`קצר מדי: חסרות בערך ${a-wc} מילים. בבגרות, קטע קצר מהנדרש מוריד נקודות.`:wc>b?`ארוך מדי: בערך ${wc-b} מילים מעבר לנדרש. בבגרות, קטע ארוך מדי יכול להוריד נקודות.`:'האורך מתאים לדרישה.';
+    const lenOk=wc>=a&&wc<=b;
+    const lt=f.lt||[];const per100=wc?Math.round(lt.length/wc*1000)/10:0;
+    const ltBlock=f.lt?(lt.length?`<ul class="qs">${lt.map(m=>`<li class="bad"><div class="qh"><span>${esc(LTTYPE[m.type]||'הערה')}</span></div><div class="fix"><span>כתבת: <s class="ltr">${esc(m.wrong)}</s></span>${m.fix.length?`<span>הצעה: <b class="ltr">${m.fix.map(esc).join(' / ')}</b></span>`:''}<span class="sub ltr" style="text-align:left">${esc(m.msg)}</span></div></li>`).join('')}</ul>`
+        :'<p>✓ לא נמצאו טעויות דקדוק או איות. (בדיקה אוטומטית לא מוצאת הכל, כדאי לקרוא שוב.)</p>')
+      :`<p style="color:var(--red)">${f.ltErr==='lt_busy'?'בדיקת הדקדוק עמוסה כרגע (יותר מדי בדיקות בדקה). חכה דקה ובדוק שוב.':'בדיקת הדקדוק לא זמינה כרגע (אין חיבור ל-LanguageTool). שאר הבדיקה עובדת.'}</p><button class="chip" id="ltAgain">נסה שוב את בדיקת הדקדוק</button>`;
+    box.innerHTML=head('בדיקה חינמית')+`<p class="sub" style="margin:6px 0 0">נבדק ${esc(f.date||'')}</p>
+      <ul class="qs"><li class="${lenOk?'ok':'mid'}"><div class="qh"><span>📏 אורך</span><span>${wc} מילים</span></div><div style="margin-top:4px">${lenMsg} (נדרש ${a}–${b})</div></li></ul>
+      <b>✏️ דקדוק ואיות ${f.lt?`<span class="sub">· ${lt.length} הערות${wc?`, ${per100} ל-100 מילים`:''}</span>`:''}</b>
+      ${ltBlock}
+      <p class="note">ההסברים באנגלית, מ-<a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a>.</p>
+      <b style="display:block;margin-top:16px">🧭 מחוון לבדיקה עצמית</b>
+      <p class="sub" style="margin:2px 0 8px">קרא את הקטע שלך, ובחר בכל קריטריון את התיאור שהכי מתאים לו. המחוון מבוסס על הקריטריונים של מחוון הבגרות (תוכן, ארגון ושפה), והניקוד בו מקורב.</p>
+      ${SELF.map(c=>`<fieldset style="border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin:0 0 10px"><legend style="font-weight:700;padding:0 6px">${c.name} <span class="sub">(עד ${c.max})</span></legend>
+        ${c.lv.map(([v,t])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer"><input type="radio" name="sr${c.k}" value="${v}" ${f.self&&f.self[c.k]===v?'checked':''} style="width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--blue)"><span><b>${v}</b> · ${t}</span></label>`).join('')}</fieldset>`).join('')}
+      <div id="srOut" style="text-align:center;margin:8px 0"></div>
+      <div class="row" style="margin-top:12px"><button class="pri" id="fwEdit">תקן ובדוק שוב</button><button class="chip" id="ckdone">סגור</button></div>`;
+    bindHead();
+    const out=()=>{const s=selfScore(f.self);box.querySelector('#srOut').innerHTML=s==null?'<p class="sub">בחר תיאור בכל אחד משלושת הקריטריונים כדי לקבל ציון משוער.</p>'
+      :`<div class="score">${s}<span style="font-size:.5em;color:var(--soft)">/40</span></div><p class="note">זו הערכה עצמית שלך, לא ציון רשמי ולא בדיקה של מורה. היא עוזרת לראות מה כדאי לשפר.${!lenOk?' שים לב: האורך לא מתאים לדרישה, ובבגרות זה מוריד נקודות.':''}</p>`};out();
+    box.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{f.self=f.self||{};f.self[r.name.slice(2)]=+r.value;f.score=selfScore(f.self);saveX(cur);out()});
+    box.querySelector('#fwEdit').onclick=()=>{draft=f.text;freeWriting()};
+    box.querySelector('#ckdone').onclick=close;
+    const la=box.querySelector('#ltAgain');if(la)la.onclick=async()=>{la.disabled=true;la.innerHTML='<span class="spin"></span>בודק...';try{f.lt=await ltCheck(f.text);f.ltErr=''}catch(err){f.ltErr=err.code}saveX(cur);freeWritingResult(f)}}
+
+  /* ---- free check of a reading text: the answers part of the same exam, if the book has one ---- */
+  function freeReading(){
+    const ans=exams.items.filter(y=>y.kind==='answers'&&sameBagrut(y,cur));const f=cur.free||{};
+    box.innerHTML=head('בדיקה חינמית')+(ans.length
+      ?`<p style="margin:10px 0">בספר יש פתרונות לבחינה הזו. פתח אותם, ובדוק את התשובות שלך מולם.</p>
+        <div class="row">${ans.map((a,i)=>`<button class="pri" data-ans="${i}">👁 פתח את הפתרונות${ans.length>1?' '+(i+1):''} (עמ' ${a.from}–${a.to})</button>`).join('')}</div>
+        <b style="display:block;margin-top:16px">כמה נקודות קיבלת?</b><p class="sub" style="margin:2px 0 8px">אחרי הבדיקה, רשום כאן את התוצאה. היא תישמר ליד הבחינה.</p>
+        <div class="row" style="gap:6px"><input type="number" id="frGot" min="0" max="1000" value="${f.score??''}" aria-label="הנקודות שקיבלת" style="width:90px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:transparent"><span>מתוך</span>
+          <input type="number" id="frMax" min="1" max="1000" value="${f.max??100}" aria-label="מתוך כמה" style="width:90px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:transparent"><button class="chip" id="frSave">שמור</button><span class="sub" id="frMsg">${f.date?'נשמר '+esc(f.date):''}</span></div>`
+      :`<p style="margin:10px 0">לא מצאתי בספר פתרונות לבחינה הזו.</p>
+        <p class="sub">אם יש בספר עמודי פתרונות שלא זוהו, אפשר להוסיף אותם ברשימת הבחינות: "+ הוסף בחינה ידנית", ובסוג לבחור "פתרונות" (עם אותו שם בחינה). לבדיקה של כל שאלה עם הסבר, השתמש בבדיקה המלאה.</p>
+        <div class="row" style="margin-top:10px"><button class="pri" id="toAI">🤖 לבדיקה המלאה</button></div>`)+`<div class="row" style="margin-top:14px"><button class="chip" id="ckdone">סגור</button></div>`;
+    bindHead();box.querySelector('#ckdone').onclick=close;
+    box.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{const a=ans[+b.dataset.ans];needBook([a],()=>exView(a))});
+    const ta=box.querySelector('#toAI');if(ta)ta.onclick=aiStart;
+    const sv=box.querySelector('#frSave');if(sv)sv.onclick=()=>{const g=+box.querySelector('#frGot').value,m=+box.querySelector('#frMax').value;
+      if(!(m>0)||!(g>=0)||g>m){box.querySelector('#frMsg').textContent='בדוק את המספרים.';return}
+      cur.free={date:today(),score:g,max:m};saveX(cur);box.querySelector('#frMsg').textContent='✓ נשמר '+cur.free.date}}
+
+  /* ---- full check with AI ---- */
+  function aiStart(){if(sampler||getKey())aiPick();else keySetup()}
+  function keySetup(msg){
+    box.innerHTML=head('בדיקה מלאה עם AI')+`<p style="margin:8px 0">הבדיקה המלאה נעשית על ידי Claude, מודל AI של חברת Anthropic. משתמשים בה עם <b>מפתח API אישי</b>, ומשלמים ל-Anthropic ישירות לפי שימוש: בערך 5 עד 20 סנט לבדיקה (הערכה, תלוי באורך ובמספר התמונות). לאתר הזה אין חלק בתשלום, והוא לא רואה את המפתח.</p>
+      <details open style="border:2px solid var(--line);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">איך משיגים מפתח (פעם אחת, כמה דקות)</summary>
+        <ol style="margin:8px 0 0;padding-inline-start:20px;display:grid;gap:6px">
+          <li>נכנסים ל-<a href="https://platform.claude.com" target="_blank" rel="noopener">Claude Console</a> (platform.claude.com) ונרשמים. צריך להיות בן 18 לפחות. אם אתה צעיר יותר, בקש מהורה לפתוח את החשבון ולתת לך מפתח.</li>
+          <li>בעמוד <b class="ltr">Billing</b> מוסיפים אמצעי תשלום וטוענים יתרה. סכום קטן מספיק להרבה בדיקות. כדאי להגדיר שם גם מגבלת הוצאה.</li>
+          <li>בעמוד <b class="ltr">API Keys</b> לוחצים <b class="ltr">Create Key</b>, נותנים שם (למשל "בגרות") ומעתיקים את המפתח. הוא מתחיל ב-<span class="ltr">sk-ant-</span>, ומוצג רק פעם אחת.</li>
+          <li>מדביקים אותו כאן למטה.</li></ol></details>
+      <label for="akIn" style="display:block;font-weight:700;margin:14px 0 6px">המפתח שלך</label>
+      <input type="password" id="akIn" class="ltr" dir="ltr" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" style="width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent">
+      <p style="margin:8px 0 0;border-inline-start:4px solid var(--red);padding:4px 10px;font-size:14px">⚠️ המפתח נשמר רק בדפדפן הזה, ונשלח רק ל-Anthropic (api.anthropic.com). <b>אל תשמור אותו במחשב משותף</b>, למשל בבית הספר או בספרייה: כל מי שמשתמש בדפדפן הזה יוכל לבדוק על חשבונך. אפשר למחוק אותו כאן בכל רגע.</p>
+      ${msg?`<p style="color:var(--red);margin:10px 0 0">${esc(msg)}</p>`:''}
+      <div class="row" style="margin-top:12px"><button class="pri" id="akSave">שמור והמשך</button></div>`;
+    bindHead();
+    const inp=box.querySelector('#akIn');inp.focus();
+    box.querySelector('#akSave').onclick=()=>{const k=inp.value.trim().replace(/\s+/g,'');
+      if(!/^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(k)){keySetup('זה לא נראה כמו מפתח של Anthropic. מפתח מתחיל ב-sk-ant- וארוך מאוד: העתק את כולו.');return}
+      setKey(k);aiPick()}}
+  function keyLine(){if(sampler)return '';const k=getKey();
+    return `<div class="row" style="justify-content:space-between;border:2px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0"><span class="sub">🔑 מפתח שמור בדפדפן הזה: <span class="ltr">${esc(k.slice(0,10))}…${esc(k.slice(-4))}</span></span><button class="chip" id="akDel" style="min-height:36px;color:var(--red)">מחק את המפתח</button></div>`}
+  function bindKeyLine(){const d=box.querySelector('#akDel');if(d)d.onclick=()=>{setKey('');keySetup('המפתח נמחק מהדפדפן הזה.')}}
+  function aiPick(msg){
+    const typed=isW()?(draft!=null?draft:(cur.free&&cur.free.text)||''):'';
+    box.innerHTML=head('בדיקה מלאה עם AI')+keyLine()+(isW()
+      ?`<p style="margin:8px 0 6px">הקלד את מה שכתבת, <b>או</b> צלם את הדף (אם יש תמונות, הן ייבדקו).</p>
+        <textarea id="aiT" class="ltr" dir="ltr" rows="6" spellcheck="false" placeholder="Write or paste your text here..." style="width:100%;font-size:16px">${esc(typed)}</textarea>`
+      :`<p style="margin:12px 0 4px">צלם את התשובות שלך: הדפים שבהם הקפת וכתבת תשובות, או דף תשובות נפרד.</p>`)+`
+      <p class="sub">עד ${sampler?imgMax:6} תמונות · צלם ישר מלמעלה, באור טוב, שהכתב יהיה חד וקריא.</p>
       <div class="thumbs">${photos.map((f,i)=>`<div><img src="${f.u}" alt="תמונה ${i+1}"><button data-rm="${i}" aria-label="הסר">✕</button></div>`).join('')}</div>
       <div class="row"><label class="chip" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;cursor:pointer;position:relative">📷 ${photos.length?'הוסף תמונה':'צלם או בחר תמונות'}<input type="file" id="ckf" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label>
-        <button class="pri" id="ckgo" ${photos.length?'':'disabled'} style="${photos.length?'':'opacity:.5'}">בדוק לי</button></div>
+        <button class="pri" id="ckgo">בדוק עם AI</button></div>
       ${msg?`<p style="color:var(--red);margin-top:10px">${esc(msg)}</p>`:''}
-      ${cur.check?'<p style="margin-top:10px"><button class="chip" id="cklast">הצג את הבדיקה האחרונה</button></p>':''}`;
-    bindHead();
-    box.querySelector('#ckf').onchange=e=>{for(const f of e.target.files){if(photos.length>=imgMax)break;photos.push({f,u:URL.createObjectURL(f)})}e.target.value='';pick(e.target.files.length+photos.length>imgMax?`אפשר עד ${imgMax} תמונות בבדיקה אחת.`:'')};
-    box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const f=photos.splice(+b.dataset.rm,1)[0];URL.revokeObjectURL(f.u);pick()});
-    const l=box.querySelector('#cklast');if(l)l.onclick=()=>showResult(cur.check);
-    box.querySelector('#ckgo').onclick=run}
-  async function run(){if(!photos.length||busy)return;busy=true;
-    const step=t=>{box.innerHTML=head()+`<p style="margin:20px 0"><span class="spin"></span>${t}</p><p class="sub">זה יכול לקחת עד דקה או שתיים.</p>`;bindHead()};
+      ${!sampler?`<p class="note" style="margin-top:10px">${cur.key?'':`בבדיקה הראשונה של ${isW()?'קטע הכתיבה':'הטקסט'} הזה, ה-AI קורא גם את עמודי הבחינה. מה שהוא מבין מהם נשמר בדפדפן, כדי לא לשלם על זה שוב. `}הבדיקה עולה בערך 5 עד 20 סנט.</p>`:''}`;
+    bindHead();bindKeyLine();
+    const max=sampler?imgMax:6;const ta=box.querySelector('#aiT');if(ta)ta.oninput=()=>{draft=ta.value};
+    box.querySelector('#ckf').onchange=e=>{let over=false;for(const f of e.target.files){if(photos.length>=max){over=true;break}photos.push({f,u:URL.createObjectURL(f)})}e.target.value='';aiPick(over?`אפשר עד ${max} תמונות בבדיקה אחת.`:'')};
+    box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const f=photos.splice(+b.dataset.rm,1)[0];URL.revokeObjectURL(f.u);aiPick()});
+    box.querySelector('#ckgo').onclick=()=>{const t=ta?ta.value.trim():'';
+      if(!photos.length&&!(isW()&&wordCount(t)>=3)){aiPick(isW()?'כתוב את הטקסט או צלם אותו קודם.':'צלם קודם את התשובות שלך.');return}
+      needBook([cur],()=>run(photos.length?'':t))}}
+  async function run(typed){if(busy)return;busy=true;
+    const step=t=>{box.innerHTML=head('בדיקה מלאה עם AI')+`<p style="margin:20px 0"><span class="spin"></span>${t}</p><p class="sub">זה יכול לקחת עד דקה או שתיים.</p>`;bindHead()};
     try{
-      step(cur.key?'מכין את הבדיקה...':`קורא את ${cur.part==='writing'?'משימת הכתיבה':'הטקסט והשאלות'} מהבחינה...`);
+      step(cur.key?'מכין את הבדיקה...':`קורא את ${isW()?'משימת הכתיבה':'הטקסט והשאלות'} מהבחינה...`);
       const key=await examKey(cur);if(ctl.stop)return;
-      step(cur.part==='writing'?'קורא ובודק את מה שכתבת...':'בודק את התשובות שלך...');
+      step(isW()?'קורא ובודק את מה שכתבת...':'בודק את התשובות שלך...');
       const imgs=await Promise.all(photos.map(p=>shrink(p.f)));
-      const r=await gradeIt(cur,key,imgs);if(ctl.stop)return;
+      const r=await gradeIt(cur,key,imgs,typed);if(ctl.stop)return;
       busy=false;
-      if(!r||r.error){pick(r&&r.error==='no_text'?'לא מצאתי טקסט באנגלית בתמונות. נסה צילום חד יותר.':'לא מצאתי תשובות בתמונות. נסה צילום חד יותר, או צלם את כל הדפים.');return}
-      r.date=today();cur.check=r;saveX(cur);showResult(r);
-    }catch(err){busy=false;pick(err&&err.code==='rate_limited'?'הגעת למגבלת השימוש כרגע — נסה שוב מאוחר יותר.':err&&err.code==='not_granted'?'צריך לאשר לאפליקציה להשתמש ב-Claude כדי לבדוק.':err&&err.code==='nofile'?'בחר שוב את קובץ הספר כדי לבדוק.':err&&err.code==='image_rejected'?'אחת התמונות לא התקבלה — נסה תמונה אחרת.':'לא הצלחתי לבדוק הפעם. נסה שוב.')}}
+      if(!r||r.error){aiPick(AIERR[r&&r.error==='no_answers'?'no_answers':'no_text']);return}
+      r.date=today();cur.check=r;draft=null;saveX(cur);freePhotos();showResult(r);
+    }catch(err){busy=false;if(ctl.stop)return;
+      if(err&&(err.code==='bad_key'||err.code==='nokey')){keySetup(aiMsg(err));return}
+      aiPick(aiMsg(err))}}
   function showResult(r){const n=v=>Number.isFinite(+v)?+v:0;
     const pct=n(r.max)?Math.round(n(r.score)/n(r.max)*100):0,col=pct>=85?'var(--ok)':pct>=55?'#c99a00':'var(--red)';
     let body='';
-    if(cur.part==='writing'){
-      body=`<p class="sub">${n(r.words)?`כ-${n(r.words)} מילים · `:''}הערכה משוערת לפי מחוון הבגרות</p>
+    if(isW()){
+      body=`<p class="sub">${n(r.words)?`כ-${n(r.words)} מילים · `:''}ציון משוער לפי מחוון הבגרות</p>
         <ul class="qs">${(r.criteria||[]).map(c=>`<li><div class="qh"><span>${esc(c.name)}</span><span>${n(c.score)}/${n(c.max)}</span></div><div style="margin-top:4px">${esc(c.note)}</div></li>`).join('')}</ul>
         ${(r.good||[]).length?`<b>👍 מה עשית טוב</b><ul>${r.good.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
         ${(r.mistakes||[]).length?`<b>✏️ טעויות לתיקון</b><ul class="qs">${r.mistakes.map(m=>`<li class="bad"><div class="fix"><span>כתבת: <s class="ltr">${esc(m.wrong)}</s></span><span>נכון: <b class="ltr">${esc(m.right)}</b></span><span class="sub">${esc(m.why)}</span></div></li>`).join('')}</ul>`:''}
         ${(r.tips||[]).length?`<b>🚀 איך לשפר</b><ul>${r.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-        ${r.better?`<b>✨ דוגמה לניסוח ברמה גבוהה יותר</b><p class="ltr" style="background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:12px;padding:10px">${esc(r.better)}</p>`:''}
-        ${r.transcript?`<details><summary class="sub" style="cursor:pointer">מה קראתי מהתמונה</summary><p class="ltr" style="white-space:pre-wrap">${esc(r.transcript)}</p></details>`:''}`;
+        ${r.better?`<b>✨ ניסוח משופר</b><p class="ltr" style="background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:12px;padding:10px">${esc(r.better)}</p>`:''}
+        ${r.transcript?`<details><summary class="sub" style="cursor:pointer">הטקסט שנבדק</summary><p class="ltr" style="white-space:pre-wrap">${esc(r.transcript)}</p></details>`:''}`;
     }else{
       const st={ok:['ok','✓ נכון'],partial:['mid','~ חלקית'],wrong:['bad','✗ לא נכון'],missing:['bad','— לא מצאתי תשובה']};
       const items=r.items||[];const okN=items.filter(i=>i.status==='ok').length;
       body=`<p class="sub">${okN} מתוך ${items.length} שאלות נכונות במלואן</p>
         <ul class="qs">${items.map(i=>{const s=st[i.status]||st.wrong;return `<li class="${s[0]}"><div class="qh"><span>שאלה ${esc(i.n)} · ${s[1]}</span><span>${n(i.got)}/${n(i.points)}</span></div>
-          ${i.student?`<div class="fix"><span>ענית: <span class="ltr">${esc(i.student)}</span></span>${i.status!=='ok'&&i.correct?`<span>התשובה הנכונה: <b class="ltr">${esc(i.correct)}</b></span>`:''}</div>`:i.correct?`<div class="fix"><span>התשובה הנכונה: <b class="ltr">${esc(i.correct)}</b></span></div>`:''}
+          <div class="fix">${i.student?`<span>ענית: <span class="ltr">${esc(i.student)}</span></span>`:''}${i.correct&&i.status!=='ok'?`<span>התשובה הנכונה: <b class="ltr">${esc(i.correct)}</b></span>`:''}${i.lines?`<span class="sub">בטקסט: שורות <span class="ltr">${esc(i.lines)}</span></span>`:''}</div>
           ${i.note?`<div class="sub" style="margin-top:4px">${esc(i.note)}</div>`:''}</li>`}).join('')}</ul>
         ${r.summary?`<p>${esc(r.summary)}</p>`:''}`;
     }
-    box.innerHTML=head()+`<div style="text-align:center;margin:14px 0"><div class="score" style="color:${col}">${n(r.score)}<span style="font-size:.5em;color:var(--soft)">/${n(r.max)}</span></div><p class="sub">${pct}% · נבדק ${esc(r.date||'')}</p></div>${body}
-      <p class="note" style="margin-top:12px">הבדיקה נעשית על ידי Claude וזו הערכה, לא ציון רשמי. אם משהו נראה לך לא נכון, בדוק מול הטקסט.</p>
+    box.innerHTML=head('בדיקה מלאה עם AI')+`<div style="text-align:center;margin:14px 0"><div class="score" style="color:${col}">${n(r.score)}<span style="font-size:.5em;color:var(--soft)">/${n(r.max)}</span></div><p class="sub">${pct}% · נבדק ${esc(r.date||'')}</p></div>${body}
+      <p class="note" style="margin-top:12px">הבדיקה נעשתה על ידי AI (Claude). זו הערכה, לא ציון רשמי. אם משהו נראה לך לא נכון, בדוק מול הטקסט או שאל מורה.</p>
       <div class="row" style="margin-top:12px"><button class="pri" id="ckagain">בדיקה חדשה</button><button class="chip" id="ckdone">סגור</button></div>`;
-    bindHead();box.querySelector('#ckagain').onclick=()=>{photos=[];pick()};box.querySelector('#ckdone').onclick=close}
-  cur.check?showResult(cur.check):pick();
+    bindHead();box.querySelector('#ckagain').onclick=()=>{freePhotos();aiStart()};box.querySelector('#ckdone').onclick=close}
+  home();
 }
 async function examBytes(list){const L=await pdflib();const out=await L.PDFDocument.create();let src=null;
   for(const x of list){
