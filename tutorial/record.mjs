@@ -110,7 +110,7 @@ ${FONT}<style>
   #__tap{position:fixed;z-index:3;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;
     background:rgba(255,210,63,.55);border:3px solid #ffd23f;transform:scale(0);transition:transform .18s,left .45s,top .45s}
 </style></head><body><div id="__cap"><small>מדריך</small><div class="t">מבחן מילים באנגלית</div></div>
-<iframe id="app" name="app" src="${src}" title="האתר"></iframe><div id="__tap"></div></body></html>`;
+<iframe id="app" name="app" src="${src}" title="האתר" allow="clipboard-write"></iframe><div id="__tap"></div></body></html>`;
 const wait = ms => new Promise(r => setTimeout(r, ms * SLOW));
 let capAt = 0; const capLog = [];
 async function caption(part, text, ms = 2600) {
@@ -168,6 +168,7 @@ async function main() {
   });
   // the tutorial window itself must not cover the recording
   await ctx.addInitScript(() => { try { localStorage.setItem('vq-tour-off', 'true'); } catch {} });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url.replace(/\/$/, '') });
   page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -207,11 +208,10 @@ async function main() {
     await tap('#lstart', { after: 400 });
     await caption('2 · לימוד', 'כרטיסיות: חושבים על התרגום, ולוחצים על הכרטיס כדי להפוך אותו', 1200);
     await tap('#lflip', { after: 900 });
-    const rates = [['#lyes', 'ידעתי? לוחצים "ידעתי"'], ['#lmid', 'לא בטוחים? לוחצים "חלקית"'], ['#lno', 'לא ידעתי: המילה תחזור שוב בהמשך']];
-    for (const [i, [btn, text]] of rates.entries()) {
-      if (i) await tap('#lflip', { after: 900 });
-      await caption('2 · לימוד', text, 900);
-      await tap(btn, { after: 600 });
+    await caption('2 · לימוד', 'ואז: "ידעתי", "חלקית" או "לא ידעתי". מה שלא ידעתם יחזור שוב', 300);
+    for (const [i, btn] of ['#lyes', '#lmid', '#lno'].entries()) {
+      if (i) await tap('#lflip', { after: 700 });
+      await tap(btn, { after: 500 });
     }
     await tap('#lend', { after: 900 });
   });
@@ -274,7 +274,6 @@ async function main() {
     await app.locator('#aCh').fill('');
     await pick('#bookL', bookPdf);
     await app.locator('#go').waitFor({ state: 'visible' });
-    await caption('4 · סריקת ספר', 'אפשר לבחור אילו עמודים לסרוק', 1400);
     await tap('#go');
     await app.locator('#revOk').waitFor({ state: 'visible', timeout: 30000 });
     const n = await app.locator('#rev li').count();
@@ -285,38 +284,37 @@ async function main() {
   });
 
   await step('בגרויות: העלאת ספר', async () => {
-    await caption('5 · בגרויות', 'בלשונית "בגרויות" מעלים ספר בחינות בגרות ב-PDF', 2000);
+    await caption('5 · בגרויות', 'בלשונית "בגרויות" מעלים ספר בחינות בגרות ב-PDF, והוא מתחלק לבחינות', 1200);
     await tap('#tExams');
     await pick('.ex-up label', examPdf);
     await tap('#exGo');
     await app.locator('.exl li').first().waitFor({ state: 'visible', timeout: 30000 });
     const n = await app.locator('.exl li').count();
     check(n >= 2, `the Bagrut scan found ${n} exams instead of 2`);
-    await caption('5 · בגרויות', 'הבחינות מסודרות לפי שנה ומועד', 1800);
+    await wait(700);
   });
 
   await step('בגרויות: צפייה', async () => {
     await caption('5 · בגרויות', 'צופים בבחינה ישר באתר', 1200);
     await tap('.exl li [data-a="vw"]');
     await app.locator('.viewer canvas').first().waitFor({ state: 'visible', timeout: 20000 });
-    await wait(1700);
+    await wait(1000);
     await tap('#vx');
   });
 
   await step('בגרויות: סימון "עשיתי"', async () => {
-    await caption('5 · בגרויות', 'סיימתם בחינה? מסמנים "עשיתי" ועוקבים אחרי ההתקדמות', 1500);
-    await tap('.exl li [data-a="dn"]', { after: 1600 });
+    await caption('5 · בגרויות', 'מסמנים "עשיתי" כדי לעקוב אחרי ההתקדמות, ומורידים PDF להדפסה', 300);
+    await tap('.exl li [data-a="dn"]', { after: 900 });
     check(await app.locator('.exl li [data-a="dn"][aria-pressed="true"]').count() > 0, '"סמן שעשיתי" did not mark the exam');
   });
 
   await step('בגרויות: הורדה', async () => {
-    await caption('5 · בגרויות', 'ומורידים PDF להדפסה', 1300);
     const dlP = page.waitForEvent('download', { timeout: 20000 });
     await tap('.exl li [data-a="dl"]', { after: 300 });
     const d = await dlP; const f = join(OUT, 'download.pdf'); await d.saveAs(f);
     const head = (await readFile(f)).subarray(0, 5).toString();
     check(head === '%PDF-', 'the downloaded exam is not a PDF file');
-    await wait(900);
+    await wait(400);
   });
 
   await step('בגרויות: בדוק אותי', async () => {
@@ -336,9 +334,30 @@ async function main() {
     check(await app.locator('.chk .qs li').count() >= 3, 'the free check did not show the length and grammar results');
     await caption('6 · בדוק אותי', 'מקבלים ספירת מילים, טעויות עם תיקון, ומחוון לציון משוער', 2600);
     await app.locator('.chk .box').evaluate(b => b.scrollBy({ top: 420, behavior: 'smooth' }));
-    await wait(1600);
-    await tap('.chk #ckx', { after: 600 });
+    await wait(700);
     await page.unroute('https://api.languagetool.org/**');
+  });
+
+  await step('בדוק אותי: בכל AI', async () => {
+    await tap('.chk #ckback', { after: 400 });
+    check(await app.locator('.chk #goAny').count() > 0, 'the option "בדיקה חינמית בכל AI" is missing');
+    await tap('.chk #goAny', { after: 500 });
+    await caption('6 · בדוק אותי', 'או בחינם בכל AI: מעתיקים בקשה מוכנה ומדביקים בצ\'אט', 300);
+    await tap('.chk #anyCopy', { after: 900 });
+    check(await app.locator('.chk #anyMsg').innerText() !== '', 'copying the prompt showed no message');
+    await app.locator('.chk .box').evaluate(b => b.scrollBy({ top: 300, behavior: 'smooth' }));
+    await wait(1500);
+    await tap('.chk #ckx', { after: 500 });
+  });
+
+  await step('התקנה באפליקציה', async () => {
+    await app.evaluate(() => window.scrollTo({ top: 0 }));
+    await tap('#instB', { after: 400 });
+    await tap('.instD [data-it="ios"]', { after: 300 });
+    await caption('7 · התקנה', 'מתקינים כאפליקציה בטלפון, והיא עובדת גם בלי אינטרנט', 600);
+    await app.locator('.instD .box').evaluate(b => b.scrollBy({ top: 260, behavior: 'smooth' }));
+    await wait(1700);
+    await tap('.instD #ix', { after: 400 });
   });
 
   await step('סיום', async () => {

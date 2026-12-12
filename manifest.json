@@ -1,0 +1,20 @@
+{
+  "name": "מבחן מילים באנגלית",
+  "short_name": "מבחן מילים",
+  "description": "לימוד ומבחן מילים באנגלית לפי פרקים, והכנה לבגרות. עובד גם בלי אינטרנט.",
+  "id": "/bagrut-english/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1f3fbf",
+  "theme_color": "#1f3fbf",
+  "lang": "he",
+  "dir": "rtl",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

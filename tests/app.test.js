@@ -7,7 +7,7 @@ const HTML=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const dayNo=(t=Date.now())=>Math.floor((t-new Date(t).getTimezoneOffset()*6e4)/864e5);
 
-async function open({storage={},hash='',fetch=null}={}){
+async function open({storage={},hash='',fetch=null,before=null}={}){
   const errors=[],downloads=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
   const dom=new JSDOM(HTML,{url:'https://example.test/bagrut-english/'+hash,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,
     beforeParse(w){
@@ -19,6 +19,7 @@ async function open({storage={},hash='',fetch=null}={}){
       w.HTMLElement.prototype.scrollIntoView=function(){};w.HTMLMediaElement.prototype.play=()=>Promise.resolve();w.HTMLMediaElement.prototype.pause=()=>{};
       for(const [k,v] of Object.entries(storage))w.localStorage.setItem(k,JSON.stringify(v));
       if(fetch)w.fetch=fetch;
+      if(before)before(w);
     }});
   const w=dom.window;await wait(100);
   const $=s=>w.document.querySelector(s);
@@ -206,4 +207,85 @@ test('backup keeps study days, points and personal bests; restoring merges them'
   Object.defineProperty(b.$('#rst'),'files',{value:[f]});b.$('#rst').dispatchEvent(new b.w.Event('change'));await wait(50);
   const g=k=>JSON.parse(b.w.localStorage.getItem(k));
   assert.equal(g('vq-points'),200);assert.deepEqual(g('vq-best'),{match6:30000,mem6:9});assert.deepEqual(g('vq-days'),[t-5,t-1,t]);
+});
+
+/* ---------- install as an app (PWA) ---------- */
+const ROOT=path.join(__dirname,'..');
+const pngSize=f=>{const b=fs.readFileSync(path.join(ROOT,f));assert.equal(b.toString('ascii',1,4),'PNG',f);return [b.readUInt32BE(16),b.readUInt32BE(20)]};
+test('PWA: the manifest works inside /bagrut-english/, and its icons exist in the right sizes',()=>{
+  const m=JSON.parse(fs.readFileSync(path.join(ROOT,'manifest.json'),'utf8'));
+  assert.equal(m.name,'מבחן מילים באנגלית');assert.equal(m.display,'standalone');assert.equal(m.theme_color,'#1f3fbf');
+  assert.equal(m.start_url,'./');assert.equal(m.scope,'./');
+  for(const ic of m.icons){const [w,h]=pngSize(ic.src);assert.equal(`${w}x${h}`,ic.sizes,ic.src)}
+  assert.ok(m.icons.some(i=>i.sizes==='512x512'&&i.purpose==='maskable'));assert.ok(m.icons.some(i=>i.sizes==='192x192'));
+  assert.deepEqual(pngSize('icons/apple-touch-icon.png'),[180,180]);
+  const head=HTML.slice(0,HTML.indexOf('</head>'));
+  assert.match(head,/<link rel="manifest" href="manifest.json">/);assert.match(head,/<link rel="apple-touch-icon" href="icons\/apple-touch-icon.png">/);
+  assert.match(head,/google-site-verification" content="WavCK2ofwPd3qfc5rWL1MbVoXFavHiEShUTWwor8OIs"/);
+});
+
+/* the service worker, run with a pretend browser: pages come from the network (so updates arrive), and from the saved copy offline */
+async function sw(){const vm=require('vm'),store=new Map(),handlers={};let online=true,served=0;
+  const key=r=>new URL(typeof r==='string'?r:r.url,'https://x.test/bagrut-english/').href;
+  const cache={async addAll(rs){for(const r of rs)store.set(key(r),'v1 '+key(r))},async put(r,res){store.set(key(r),await res.text())},async match(r){const v=store.get(key(r));return v==null?undefined:new Response(v)},async keys(){return [...store.keys()]}};
+  const self={addEventListener:(t,f)=>handlers[t]=f,skipWaiting(){},clients:{claim(){}}};
+  const ctx={self,location:new URL('https://x.test/bagrut-english/sw.js'),URL,Request:class{constructor(u){this.url=u}},Response,
+    caches:{open:async()=>cache,match:async r=>cache.match(r),keys:async()=>['vq-app-v1'],delete:async()=>true},
+    fetch:async()=>{if(!online)throw new TypeError('offline');served++;return new Response('v2 page')}};
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),ctx);
+  const run=async(ev)=>{const w=[];await handlers.install({waitUntil:p=>w.push(p)});await Promise.all(w)};await run();
+  const go=async(url,mode='navigate')=>{let res=null;handlers.fetch({request:{url,method:'GET',mode},respondWith:p=>res=p,waitUntil(){}});return res&&(await res).text()};
+  return {go,set online(v){online=v},get served(){return served},store}}
+test('PWA: the service worker serves fresh pages online, the saved copy offline, and leaves the video and other sites alone',async()=>{
+  const s=await sw();
+  assert.equal(await s.go('https://x.test/bagrut-english/'),'v2 page','online: the newest page');
+  await wait(10);assert.equal(s.store.get('https://x.test/bagrut-english/index.html'),'v2 page','the saved copy is updated');
+  s.online=false;assert.equal(await s.go('https://x.test/bagrut-english/?x=1'),'v2 page','offline: the saved copy');
+  assert.equal(await s.go('https://x.test/bagrut-english/video/tutorial.mp4','no-cors'),null);
+  assert.equal(await s.go('https://api.dictionaryapi.dev/api/v2/entries/en/cat','cors'),null);
+  assert.equal(await s.go('https://x.test/other-site/','navigate'),null,'only its own folder');
+});
+
+const phone=(ua,standalone=false,extra)=>w=>{Object.defineProperty(w.navigator,'userAgent',{get:()=>ua});
+  w.matchMedia=q=>({matches:standalone&&/standalone/.test(q),media:q,addEventListener(){},removeEventListener(){}});if(extra)extra(w)};
+const IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const ANDROID='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
+test('install button: an illustrated guide on iPhone, hidden once installed or inside the Claude app',async()=>{
+  const a=await open({before:phone(IPHONE)});assert.equal(a.$('#instB').hidden,false);a.$('#instB').click();
+  assert.equal(a.$('.instD [data-it="ios"]').getAttribute('aria-pressed'),'true');
+  const t=a.$('.instD').textContent;assert.match(t,/Safari/);assert.match(t,/כפתור השיתוף/);assert.match(t,/הוספה למסך הבית/);assert.ok(a.$('.instD svg'));
+  a.$('.instD [data-it="pc"]').click();assert.match(a.$('.instD').textContent,/Chrome.*Edge/);a.$('#ix').click();assert.equal(a.$('.instD'),null);
+  const b=await open({before:phone(IPHONE,true)});assert.equal(b.$('#instB').hidden,true,'opened as the installed app');
+  const c=await open({before:w=>{w.claude={use:async()=>null}}});assert.equal(c.$('#instB').hidden,true,'not inside the Claude app');
+  assert.deepEqual(a.errors,[]);
+});
+test('install button on Android/Chrome: one tap opens the browser\'s own install prompt',async()=>{
+  const a=await open({before:phone(ANDROID)});let asked=0;
+  const e=new a.w.Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>{asked++};e.userChoice=Promise.resolve({outcome:'accepted'});
+  a.w.dispatchEvent(e);assert.equal(e.defaultPrevented,true);assert.equal(a.$('#instB').hidden,false);
+  a.$('#instB').click();await wait(10);assert.equal(asked,1);assert.equal(a.$('.instD'),null);
+  a.w.dispatchEvent(new a.w.Event('appinstalled'));assert.equal(a.$('#instB').hidden,true,'gone after installing');
+});
+
+/* ---------- "בדוק אותי" in any AI chat ---------- */
+const EXAMS={file:'b.pdf',pages:5,items:[{id:'r1',kind:'exam',year:2012,season:'חורף',moed:'א',code:'016108',label:'',part:'reading',from:1,to:3,on:true},
+  {id:'w1',kind:'exam',year:2012,season:'חורף',moed:'א',code:'016108',label:'',part:'writing',from:4,to:5,on:true}]};
+async function anyAi(part,clip){const a=await open({storage:{'vq-exams':EXAMS},before:w=>{Object.defineProperty(w.navigator,'clipboard',{value:{writeText:clip},configurable:true})}});
+  a.$('#tExams').click();a.$('.exl li [data-a="ck"]').click();
+  const b=[...a.w.document.querySelectorAll('.chk [data-pp]')].find(x=>x.textContent.includes(part==='writing'?'כתיבה':'טקסט'));if(b)b.click();
+  assert.match(a.$('#goAny').textContent,/ChatGPT, Gemini, Claude/);a.$('#goAny').click();for(let i=0;i<50&&!a.$('#anyCopy');i++)await wait(20);return a}
+test('any AI, writing: the copied prompt has the task, the length, the rubric and asks for a Hebrew answer',async()=>{
+  let got='';const a=await anyAi('writing',async t=>{got=t});
+  assert.match(a.$('.anyai').textContent,/צילום של דף המשימה/,'no text in the file: asks for a photo of the task page');
+  assert.ok(a.$('.anyai a[href="https://chatgpt.com/"]')&&a.$('.anyai a[href="https://gemini.google.com/"]')&&a.$('.anyai a[href="https://claude.ai/new"]'));
+  a.$('#anyCopy').click();await wait(20);assert.match(a.$('#anyMsg').textContent,/הועתק/);
+  for(const re of[/simple Hebrew/,/120-140 words/,/Content \(16\)/,/Organization \(8\)/,/Language \(12\)/,/Spelling and punctuation \(4\)/,/out of 40/,/what I wrote \| correction \| explanation/,/3 tips/,/rewritten/,/attached photo of the exam page/,/not an official Bagrut grade/])assert.match(got,re);
+  assert.deepEqual(a.errors,[]);
+});
+test('any AI, reading: solve first, then mark each question, score out of 60; if copying is blocked the prompt is shown selected',async()=>{
+  const a=await anyAi('reading',async()=>{throw new Error('NotAllowed')});
+  a.$('#anyCopy').click();await wait(20);
+  const ta=a.$('#anyT');assert.equal(ta.hidden,false);assert.match(a.$('#anyMsg').textContent,/ידנית/);
+  for(const re of[/Before you look at my answers, solve every question yourself/,/official answer key/,/partly correct/,/the lines in the text/,/out of 60/,/simple Hebrew/,/photos of the exam pages/])assert.match(ta.value,re);
+  assert.ok(a.$('#anyDl'));
 });

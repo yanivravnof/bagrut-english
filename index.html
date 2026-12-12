@@ -9,6 +9,11 @@
 <meta name="robots" content="index, follow">
 <meta name="google-site-verification" content="WavCK2ofwPd3qfc5rWL1MbVoXFavHiEShUTWwor8OIs" />
 <meta name="theme-color" content="#1f3fbf">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מבחן מילים">
 <link rel="canonical" href="https://yanivravnof.github.io/bagrut-english/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
@@ -65,7 +70,8 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 </style>
 <header>
   <div><h1>מבחן מילים</h1><div id="sv" style="font-size:13px;opacity:.85;margin-top:4px">מתחבר לשמירה...</div><div id="gam" class="gam" hidden></div>
-    <button id="tourB" type="button" style="margin-top:8px;min-height:36px;padding:0 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)">▶ סרטון הדרכה</button></div>
+    <button id="tourB" type="button" style="margin-top:8px;min-height:36px;padding:0 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)">▶ סרטון הדרכה</button>
+    <button id="instB" type="button" hidden style="margin-top:8px;min-height:36px;padding:0 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)">📲 התקן באפליקציה</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tLearn" aria-selected="false">לימוד</button>
     <button role="tab" id="tQuiz" aria-selected="true">מבחן</button>
@@ -190,6 +196,19 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 .chk{position:fixed;inset:0;z-index:21;background:rgba(10,15,40,.55);display:grid;place-items:center;padding:12px}
 .chk .box{background:var(--paper);color:var(--ink);border-radius:20px;width:min(720px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:18px 18px 22px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
 .chk h2{font-size:22px;line-height:1.15;margin:0 0 4px}
+.isteps{list-style:none;counter-reset:s;padding:0;margin:12px 0;display:grid;gap:12px}
+.isteps>li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.isteps>li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center}
+.isteps .pic{grid-column:2;margin-top:6px}
+.iph{border:2px solid var(--line);border-radius:16px;padding:8px;max-width:300px;background:light-dark(#f6f8ff,#111a38);font-size:14px}
+.iph .ibar{direction:ltr;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);padding:8px 0 2px;color:var(--soft);font-size:18px}
+.iph .hl{outline:3px solid #ffd23f;outline-offset:2px;border-radius:8px;color:var(--blue)}
+.iph.imenu div{display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line)}
+.iph .itop{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px;border-bottom:1px solid var(--line)}
+.ico{width:22px;height:22px;vertical-align:middle}
+.anyai .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.anyai .links a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:2px solid var(--line);border-radius:12px;text-decoration:none;color:var(--blue);font-weight:700}
+.anyai textarea{width:100%;font-size:13px;line-height:1.4;border:3px solid #ffd23f;border-radius:10px;margin-top:8px}
 .chk .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chk .thumbs div{position:relative;width:84px;height:110px;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
 .chk .thumbs img{width:100%;height:100%;object-fit:cover}
@@ -1233,6 +1252,55 @@ Answer with JSON only:
 {"error":"","score":70,"max":100,"items":[{"n":"1","student":"(ii)","status":"ok|partial|wrong|missing","got":7,"points":7,"correct":"(ii)","lines":"12-14","note":"Hebrew explanation"}],"summary":"2-3 Hebrew sentences: what went well and what to practise"}
 If the photos show no answers at all, set "error" to "no_answers" and leave the rest empty.`,photos,SCHEMA.reading)}
 const sameBagrut=(a,b)=>a.year&&a.year===b.year&&a.season===b.season&&(a.moed||'א')===(b.moed||'א')&&(!a.code||!b.code||a.code===b.code);
+/* the text of an exam part straight from the PDF (no AI): rows by height, words in each row by x */
+async function partText(p){const ed=await examDoc(p);if(!ed)return '';const out=[];
+  for(const n of ed.pages){const tc=await (await ed.doc.getPage(n)).getTextContent(),rows=[];
+    for(const it of tc.items){const s=String(it.str||'');if(!s.trim())continue;const x=it.transform[4],y=it.transform[5];
+      let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,its:[]});r.its.push({x,s})}
+    rows.sort((a,b)=>b.y-a.y);/* only lines with English: Hebrew/Arabic instructions come out of the PDF in a scrambled order */
+    out.push(rows.map(r=>r.its.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()).filter(l=>/[A-Za-z]{2,}/.test(l)).join('\n'))}
+  const t=out.join('\n\n').trim();return (t.match(/[A-Za-z]{2,}/g)||[]).length>=40?t:''}
+/* a ready prompt for any AI chat (ChatGPT, Gemini, Claude): English instructions, answer in Hebrew */
+function anyPrompt(p,txt){
+  const he='Write your whole answer in simple Hebrew: I am a Hebrew-speaking high-school student. Quote English words and sentences in English.';
+  const note='End with one line in Hebrew saying this is an estimate by AI, not an official Bagrut grade.';
+  if(p.part==='writing'){const m=String(txt).match(/(\d{2,3})\s*[-–]\s*(\d{2,3})\s*words/i),r=(p.free&&p.free.range)||(m?[+m[1],+m[2]]:[120,140]);
+    return `You are an experienced Israeli Bagrut English examiner (Module F/G). Please check my answer to the writing task of a Bagrut exam (${exTitle({...p,part:'',kind:'exam'})}). ${he}
+
+THE WRITING TASK:
+${txt?`(copied from the exam PDF; the layout may be a little broken)\n"""\n${txt}\n"""`:'It is in the attached photo of the exam page. Read it from the photo first.'}
+
+REQUIRED LENGTH: ${r[0]}-${r[1]} words.
+
+MY ANSWER: it is in the attached photo(s). First copy my text exactly as I wrote it, keeping my mistakes, and count the words.
+
+MARK IT LIKE THE BAGRUT RUBRIC (40 points):
+- Content (16): answers ALL parts of the task, relevant and developed ideas with reasons and examples, suits the audience and the text type.
+- Organization (8): opening, body and ending; paragraphs; logical order; linking words.
+- Language (12): range and accuracy of vocabulary and grammar (tenses, agreement, word order, prepositions, articles), sentence variety.
+- Spelling and punctuation (4).
+- A text much shorter or longer than the required length loses points.
+
+GIVE ME, in this order:
+1. An estimated score for each criterion, and the total out of 40.
+2. What is good in my text.
+3. A table of my mistakes with three columns: what I wrote | correction | explanation.
+4. 3 tips to improve my grade.
+5. One or two of my sentences rewritten at a higher level.
+${note}`}
+  return `You are an experienced Israeli Bagrut English examiner (Module F/G). Please check my answers to the reading comprehension part of a Bagrut exam (${exTitle({...p,part:'',kind:'exam'})}). ${he}
+
+THE READING TEXT AND THE QUESTIONS:
+${txt?`(copied from the exam PDF; the layout may be a little broken, line numbers may appear inside the text)\n"""\n${txt}\n"""`:'They are in the attached photos of the exam pages. Read them from the photos first.'}
+
+STEP 1: Before you look at my answers, solve every question yourself, like the official answer key: the correct answer, the key points an answer must include, and the line numbers in the text that prove it.
+
+STEP 2: Only then read my answers from the attached photo(s) of my answer sheet (circled options, written answers) and mark them like a Bagrut examiner. For open questions, the right idea with information from the text counts even with small language mistakes.
+
+FOR EACH QUESTION give: my answer | correct / partly correct / wrong | points I got out of the points for the question | the correct answer | the lines in the text | a short explanation in Hebrew. If an answer is not visible in my photos, say so.
+
+AT THE END: my total score out of 60 (scale the points if the exam's points add up to a different total), and a short summary: what went well and what to practise.
+${note}`}
 function openCheck(ps){
   const parts=ps.filter(p=>p.part==='reading'||p.part==='writing');if(!parts.length)return;
   let cur=parts[0],photos=[],busy=false,ctl={stop:false},draft=null;
@@ -1257,14 +1325,47 @@ function openCheck(ps){
     box.innerHTML=head()+`<div class="opts" style="margin-top:12px">
       <button class="opt" id="goFree" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;padding:12px 14px;min-height:0"><b>🆓 בדיקה חינמית</b><span class="sub" style="display:block;margin-top:4px">${isW()?'ספירת מילים, בדיקת דקדוק ואיות, ומחוון לבדיקה עצמית. בלי AI.':'השוואה לפתרונות שבספר, אם יש בו פתרונות לבחינה הזו. בלי AI.'}</span></button>
       <button class="opt" id="goAI" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;padding:12px 14px;min-height:0"><b>🤖 בדיקה מלאה עם AI</b><span class="sub" style="display:block;margin-top:4px">${isW()?'ציון משוער לפי המחוון, טעויות עם תיקון והסבר, וטיפים.':'ציון ופירוט לכל שאלה: נכון או לא, התשובה הנכונה, השורות בטקסט והסבר.'} ${sampler?'דרך Claude.':'עם מפתח API אישי שלך ב-Anthropic (בתשלום ל-Anthropic).'}</span></button></div>
+      <button class="opt" id="goAny" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;padding:12px 14px;min-height:0"><b>💬 בדיקה חינמית בכל AI (ChatGPT, Gemini, Claude)</b><span class="sub" style="display:block;margin-top:4px">מעתיקים בקשה מוכנה, מדביקים בצ'אט AI שיש לכם, ומצרפים צילום של ${isW()?'מה שכתבתם':'התשובות שלכם'}. בלי מפתח ובלי תשלום.</span></button>
       ${f||c?`<b style="display:block;margin-top:16px">הבדיקות האחרונות</b><ul class="qs">
         ${f?`<li><div class="qh"><span>🆓 חינמית · ${esc(f.date||'')}</span><span>${f.score!=null?fmtScore(f.score,f.max||40):''}</span></div><div class="sub">${isW()?`${f.words} מילים · ${f.lt?f.lt.length+' הערות דקדוק ואיות':'בלי בדיקת דקדוק'}`:'בדיקה מול הפתרונות'}</div><button class="chip" id="lastFree" style="margin-top:6px">הצג</button></li>`:''}
         ${c?`<li><div class="qh"><span>🤖 AI · ${esc(c.date||'')}</span><span>${fmtScore(+c.score||0,+c.max||0)}</span></div><button class="chip" id="lastAI" style="margin-top:6px">הצג</button></li>`:''}</ul>`:''}`;
     bindHead();
     box.querySelector('#goFree').onclick=()=>isW()?freeWriting():freeReading();
     box.querySelector('#goAI').onclick=()=>aiStart();
+    box.querySelector('#goAny').onclick=()=>anyAI();
     const lf=box.querySelector('#lastFree');if(lf)lf.onclick=()=>isW()?freeWritingResult(cur.free):freeReading();
     const la=box.querySelector('#lastAI');if(la)la.onclick=()=>showResult(cur.check)}
+
+  /* ---- free check in any AI chat: a ready prompt to copy, the student attaches photos there ---- */
+  async function anyAI(){
+    box.innerHTML=head('בכל AI')+'<p style="margin:14px 0"><span class="spin"></span>מכין את הבקשה...</p>';bindHead();
+    let txt='';try{txt=await partText(cur)}catch(e){}
+    if(!box.isConnected)return;
+    const prompt=anyPrompt(cur,txt),w=isW();
+    box.innerHTML=head('בכל AI')+`<div class="anyai">
+      <p style="margin:10px 0 8px">אפשר לבדוק בחינם בכל צ'אט AI שיש לכם. הכנו בשבילכם בקשה מוכנה (באנגלית, והתשובה תהיה בעברית) עם ${w?'משימת הכתיבה, האורך הנדרש ומחוון הבגרות':'הכתבה, השאלות והוראות בדיקה כמו של בוחן'}.</p>
+      ${txt?'':`<p class="note" style="margin:0 0 8px">לא מצאתי טקסט בקובץ הבחינה (כנראה הוא סרוק כתמונה). לכן הבקשה מבקשת מה-AI צילום, ו<b>צריך לצרף גם ${w?'צילום של דף המשימה':'צילום של עמודי הבחינה'}</b>.</p>`}
+      <div class="row"><button class="pri" id="anyCopy" style="min-height:54px;font-size:18px">📋 העתק פרומט לבדיקה</button><button class="chip" id="anyDl">⬇ הורד את דפי הבחינה</button></div>
+      <p id="anyMsg" class="sub" aria-live="polite" style="margin:6px 0 0"></p>
+      <textarea id="anyT" class="ltr" dir="ltr" rows="8" readonly hidden></textarea>
+      <ol class="isteps">
+        <li><div>לוחצים <b>"📋 העתק"</b>.</div></li>
+        <li><div>פותחים AI שאתם רוצים:<div class="links"><a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a><a href="https://gemini.google.com/" target="_blank" rel="noopener">Gemini</a><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a></div></div></li>
+        <li><div>מדביקים בתיבת ההודעה (בטלפון: לחיצה ארוכה ואז "הדבק").</div></li>
+        <li><div>מצרפים צילום ברור של ${w?'מה שכתבתם':'התשובות שלכם'} (כפתור 📎 או +)${txt?'':` וגם ${w?'של דף המשימה':'של עמודי הבחינה'}`}. צלמו ישר מלמעלה, באור טוב.</div></li>
+        <li><div>שולחים, ומחכים לבדיקה.</div></li></ol>
+      <p class="sub">${w?'צריך את דף המשימה עצמו?':'ה-AI שלכם צריך את דפי הבחינה עצמם?'} "⬇ הורד את דפי הבחינה" שומר אותם כ-PDF, ואפשר לצרף אותו לצ'אט.</p>
+      <p class="sub">הבקשה והצילומים נשלחים לשירות ה-AI שבחרתם, לפי התנאים שלו, ולא דרך האתר הזה. התוצאה היא הערכה ולא ציון רשמי.</p></div>`;
+    bindHead();
+    const msg=box.querySelector('#anyMsg'),ta=box.querySelector('#anyT');
+    const manual=()=>{ta.value=prompt;ta.hidden=false;ta.focus();ta.select();msg.textContent='ההעתקה האוטומטית לא עבדה כאן. הטקסט מסומן בתיבה: העתיקו אותו ידנית (Ctrl+C, או בטלפון: לחיצה ארוכה ← העתק).'};
+    box.querySelector('#anyCopy').onclick=async()=>{
+      try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw 0;await navigator.clipboard.writeText(prompt);
+        ta.hidden=true;msg.innerHTML='<b style="color:var(--ok)">✓ הועתק!</b> עכשיו פתחו AI, הדביקו וצרפו צילום.'}
+      catch(e){manual()}};
+    box.querySelector('#anyDl').onclick=()=>{msg.textContent='';needBook([cur],async()=>{const name=`${exTitle(cur).replace(/ · /g,' ')}.pdf`;
+      await exDownload([cur],name);const m=$('#exMsg');if(box.isConnected&&m)msg.textContent=m.textContent})};
+  }
 
   /* ---- free check of a writing task ---- */
   function freeWriting(msg){
@@ -1913,6 +2014,50 @@ renderList();renderQuiz();readShared();gamUI();
   let skip=false;try{skip=!!sessionStorage.getItem('vq-tour-skip')}catch(e){}
   /* not over a shared word list that is being opened (#w=...) */
   if(!words.length&&!ls.get('vq-tour-off',false)&&!skip&&!/^#w=/.test(location.hash))setTimeout(open,600)}
+/* ---------- install as an app (PWA): manifest.json + sw.js. Not inside the Claude app, which has its own install. ---------- */
+const installedApp=()=>!!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let bip=null;
+function instUI(){const b=$('#instB');if(b)b.hidden=!!(window.claude&&claude.use)||installedApp()||(!bip&&!!ls.get('vq-installed',0))}
+if('serviceWorker' in navigator&&!(window.claude&&claude.use)&&(location.protocol==='https:'||location.hostname==='localhost'))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;ls.set('vq-installed',0);instUI()});
+addEventListener('appinstalled',()=>{bip=null;ls.set('vq-installed',1);instUI();const d=document.querySelector('.instD');if(d)d.remove();toast('האפליקציה הותקנה ✓ אפשר לפתוח אותה מהמסך הראשי')});
+if(window.matchMedia){const mq=matchMedia('(display-mode: standalone)');if(mq.addEventListener)mq.addEventListener('change',instUI)}
+const SHARE='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="כפתור השיתוף"><path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/><path d="M12 15V3M8 7l4-4 4 4"/></svg>';
+const ADDHOME='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+function openInstall(){
+  const w=document.createElement('div');w.className='chk instD';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','התקנה באפליקציה');
+  w.innerHTML='<div class="box"></div>';document.body.appendChild(w);const box=w.querySelector('.box');
+  const close=()=>{w.remove();document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',k);
+  w.onclick=e=>{if(e.target===w)close()};
+  let tabN=isIOS()?'ios':/Android/i.test(navigator.userAgent)?'and':'pc';
+  const T={ios:`<ol class="isteps">
+      <li><div>פותחים את האתר ב-<b>Safari</b>.</div></li>
+      <li><div>לוחצים על <b>כפתור השיתוף</b> ${SHARE} (ריבוע עם חץ למעלה). באייפון הוא בתחתית המסך, ובאייפד למעלה.</div>
+        <div class="pic iph" aria-hidden="true"><div style="text-align:center;padding:14px 0;color:var(--soft)">yanivravnof.github.io</div><div class="ibar"><span>‹</span><span>›</span><span class="hl" style="padding:2px 6px">${SHARE}</span><span>📖</span><span>⧉</span></div></div></li>
+      <li><div>גוללים למטה בתפריט ובוחרים <b>"הוספה למסך הבית"</b> ${ADDHOME}.</div>
+        <div class="pic iph imenu" aria-hidden="true"><div><span>העתקה</span><span>⧉</span></div><div><span>הוספה לרשימת קריאה</span><span>👓</span></div><div class="hl"><span><b>הוספה למסך הבית</b></span>${ADDHOME}</div></div></li>
+      <li><div>לוחצים <b>"הוספה"</b> בפינה למעלה. זהו!</div>
+        <div class="pic iph" aria-hidden="true"><div class="itop"><span>ביטול</span><b>הוספה למסך הבית</b><span class="hl" style="padding:2px 8px;font-weight:700">הוספה</span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 4px"><img src="icons/apple-touch-icon.png" alt="" width="44" height="44" style="border-radius:10px"><span>מבחן מילים</span></div></div></li></ol>
+    <p class="sub">בכרום באייפון זה עובד אותו דבר מכפתור השיתוף שליד שורת הכתובת. אם לא מופיע "הוספה למסך הבית", פתחו ב-Safari.</p>`,
+    and:`${bip?'<button class="pri" id="instNow" style="min-height:54px;font-size:18px;margin:10px 0">📲 התקן עכשיו</button>':''}<ol class="isteps">
+      <li><div>פותחים את האתר ב-<b>Chrome</b>.</div></li>
+      <li><div>${bip?'לוחצים "📲 התקן עכשיו", או ':''}פותחים את התפריט <b>⋮</b> למעלה.</div></li>
+      <li><div>בוחרים <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b>, ומאשרים <b>"התקנה"</b>.</div></li></ol>`,
+    pc:`${bip?'<button class="pri" id="instNow" style="min-height:54px;font-size:18px;margin:10px 0">📲 התקן עכשיו</button>':''}<ol class="isteps">
+      <li><div>פותחים את האתר ב-<b>Chrome</b> או ב-<b>Edge</b>.</div></li>
+      <li><div>בשורת הכתובת, בקצה, יש סמל התקנה (מסך קטן עם חץ). לוחצים עליו ואז <b>"התקנה"</b>.</div></li>
+      <li><div>לא רואים את הסמל? בתפריט <b>⋮</b> (או <b>…</b> ב-Edge) מחפשים את האפשרות להתקין את הדף כאפליקציה.</div></li></ol>
+    <p class="sub">האפליקציה נפתחת בחלון משלה, ומופיעה בתפריט התחל או בשולחן העבודה.</p>`};
+  const draw=()=>{box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h2>📲 התקנה באפליקציה</h2><p class="sub">האתר יופיע כאפליקציה במסך הבית, ויעבוד גם בלי אינטרנט: המילים, הלימוד והמבחן. עדכונים לאתר מגיעים אליה לבד.</p></div><button class="chip" id="ix" aria-label="סגור">✕</button></div>
+    <div class="row" role="tablist" style="margin:10px 0 0">${[['ios','🍎 אייפון'],['and','🤖 אנדרואיד'],['pc','💻 מחשב']].map(([k,n])=>`<button class="chip" role="tab" data-it="${k}" aria-pressed="${tabN===k}" aria-selected="${tabN===k}">${n}</button>`).join('')}</div>${T[tabN]}
+    <p class="sub" style="margin-top:10px">כל המילים וההתקדמות נשמרים במכשיר, כמו באתר. באייפון, האפליקציה והאתר ב-Safari שומרים כל אחד בנפרד: כדי להעביר מילים, שמרו גיבוי לקובץ וטענו אותו באפליקציה.</p>`;
+    box.querySelector('#ix').onclick=close;box.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{tabN=b.dataset.it;draw()});
+    const now=box.querySelector('#instNow');if(now)now.onclick=()=>{close();$('#instB').click()}};
+  draw()}
+$('#instB').onclick=async()=>{if(bip){const e=bip;bip=null;try{e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted')return}catch(x){}instUI();return}openInstall()};
+instUI();
 }
 </script>
 </body>
