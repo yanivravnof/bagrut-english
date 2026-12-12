@@ -1165,7 +1165,8 @@ async function exDownload(list,name){const m=$('#exMsg');
 /* ---------- quiz ---------- */
 const norm=s=>s.toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[.,!?;:'"()\-]/g,' ').replace(/\s+/g,' ').trim();
 /* every accepted answer: each meaning split by , / ; or "או", with and without a note in brackets, e.g. "לשאול (חפץ)" also accepts "לשאול" */
-const alts=s=>[...new Set([s,s.replace(/\(.*?\)|\[.*?\]/g,' ')].flatMap(x=>x.split(/[,\/;]|\s+או\s+/)).map(norm).filter(Boolean))];
+const heq=s=>norm(s).replace(/יי/g,'י').replace(/וו/g,'ו');
+const alts=s=>[...new Set([s,s.replace(/\(.*?\)|\[.*?\]/g,' ')].flatMap(x=>x.split(/[,\/;]|\s+או\s+/)).map(heq).filter(Boolean))];
 const bare=x=>x.replace(/^(to|a|an|the) /,'');
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
@@ -1216,7 +1217,7 @@ function ask(){
     const others=[];for(const x of src){if(others.length===3)break;if(!same.has(key(x))){same.add(key(x));others.push(x)}}
     q.opts=shuffle([w,...others]);
     opts=`<div class="opts">${q.opts.map((o,i)=>`<button class="opt${en?'':' ltr'}" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(en?o.he:o.en)}</span></button>`).join('')}</div>`;
-  }else opts=`<form class="type" id="tf"><input id="ans" class="${en?'':'ltr'}" placeholder="${en?'כתוב את התרגום בעברית':'Type the English word'}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri">בדוק</button></form>`;
+  }else opts=`<form class="type" id="tf"><input id="ans" class="${en?'':'ltr'}" placeholder="${en?'כתוב את התרגום בעברית':'Type the English word'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pri">בדוק</button></form>`;
   $('#quiz').innerHTML=`<div class="card"><div class="prog"><div style="flex:1"><div class="bar"><i style="width:${quiz.i/quiz.qs.length*100}%"></i></div>
     <span>שאלה ${quiz.i+1} מתוך ${quiz.qs.length}</span></div><span style="margin-inline-start:12px">✓ ${quiz.ok}</span></div>
     <div><p class="sub" style="margin-bottom:6px">${en?'מה התרגום?':'איך אומרים באנגלית?'}</p><div class="word ${en?'ltr':''}"><mark>${esc(en?w.en:w.he)}</mark></div></div>
@@ -1234,7 +1235,7 @@ function choose(i){
 }
 function typed(v){
   const q=quiz.qs[quiz.i];if(q.answered||!v.trim())return;
-  const target=q.dir==='en2he'?q.w.he:q.w.en,a=norm(v),list=alts(target);
+  const target=q.dir==='en2he'?q.w.he:q.w.en,a=heq(v),list=alts(target);
   let right=list.includes(a),note='';
   if(!right&&a.length>3&&list.some(t=>lev(a,t)<=1)){right=true;note=' כמעט מושלם — שים לב לאיות.'}
   if(!right&&q.dir==='he2en'&&list.some(t=>bare(t)===bare(a)))right=true;
