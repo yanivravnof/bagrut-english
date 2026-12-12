@@ -273,7 +273,9 @@ function chapters(){const m=new Map();words.forEach(w=>{const c=chOf(w);m.set(c,
   return [...m.entries()].sort((a,b)=>a[0]===NOCH?1:b[0]===NOCH?-1:coll.compare(a[0],b[0]))}
 
 const GEN=new Set(['unit','chapter','lesson','part','פרק','יחידה','שיעור','חלק','ch','u']);
-function chKey(c){const s=String(c||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();const m=s.match(/\d+/);
+/* "Chapter 3 · Group 2": each part has its own key, so groups of one chapter are not taken for copies of each other */
+function chKey(c){if(String(c||'').includes('·'))return String(c).split('·').map(p=>chKey(p)).join('|');
+  const s=String(c||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();const m=s.match(/\d+/);
   if(!m)return s;const lead=s.slice(0,m.index).trim().split(' ')[0]||'';return (lead&&!GEN.has(lead)?lead:'')+'#'+(+m[0])}
 function dupGroups(){const g=new Map();chapters().forEach(([c,n])=>{if(c===NOCH)return;const k=chKey(c);if(!g.has(k))g.set(k,[]);g.get(k).push([c,n])});return [...g.values()].filter(x=>x.length>1)}
 const enKey=s=>String(s||'').toLowerCase().replace(/\u00a0/g,' ').replace(/[’‘`]/g,"'").replace(/\(.*?\)|\[.*?\]/g,' ').replace(/[^a-z0-9\s']/g,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the) /,'');
@@ -572,30 +574,37 @@ const HE=/[֐-׿]/,EN=/[A-Za-z]/;
 const POS=/\(\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?(?:\s*[\/,&]\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?)*\s*\)/gi;
 const POS1=new RegExp(POS.source+'\\s*$','i');
 function bkLines(items){
-  const its=items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width||0,h:Math.abs(t.height||t.transform[3]||10)}));
+  /* Hebrew vowel marks (nikkud) are dropped: some books store "פִּצּוּץ" letter by letter, and the quiz does not need them */
+  const its=items.map(t=>({...t,str:(t.str||'').replace(/[֑-ׇֽֿׁׂׅׄ]/g,'')})).filter(t=>t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width||0,h:Math.abs(t.height||t.transform[3]||10)}));
   its.sort((a,b)=>b.y-a.y);const lines=[];
   its.forEach(t=>{const L=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2,Math.min(l.h,t.h)*.5));if(L){L.its.push(t);L.h=Math.max(L.h,t.h)}else lines.push({y:t.y,h:t.h,its:[t]})});
   lines.sort((a,b)=>b.y-a.y);lines.forEach(l=>l.its.sort((a,b)=>a.x-b.x));return lines}
 /* split one text item into English / Hebrew pieces (an item can hold both, e.g. "reliability (n.) אמינות") */
 function bkUnits(t){const out=[];const parts=t.s.split(/([֐-׿][֐-׿\s,;'"׳״()\-–.\/]*[֐-׿)][,;.]?)|([֐-׿])/).filter(Boolean);
-  const n=parts.length;parts.forEach((p,i)=>{const k=HE.test(p)?'H':EN.test(p)?'E':/^\s*[,;]\s*$/.test(p)?'N':'';if(!k)return;const x0=t.x+t.w*i/n,x1=t.x+t.w*(i+1)/n;
+  const n=parts.length;parts.forEach((p,i)=>{const k=HE.test(p)?'H':EN.test(p)?'E':/^\s*[,;\/\-'׳"״]\s*$/.test(p)?'N':'';if(!k)return;const x0=t.x+t.w*i/n,x1=t.x+t.w*(i+1)/n;
     const last=out[out.length-1];if(last&&last.k===k){last.s+=' '+p;last.x1=x1}else out.push({k,s:p,x0,x1,y:t.y,h:t.h})});return out}
-function bkRuns(line){const runs=[];
+function bkRuns(line){const runs=[];let pend=null;
   line.its.forEach(t=>bkUnits(t).forEach(u=>{const r=runs[runs.length-1];
-    /* a lone comma between two Hebrew words belongs to that translation; anywhere else it is dropped */
-    if(u.k==='N'){if(r&&r.k==='H')r.parts.push({...u,s:u.s.trim()});return}
+    /* a lone comma or slash belongs to the Hebrew translation next to it ("כדור הארץ / אדמה"); anywhere else it is dropped.
+       Hebrew is read right to left, so a slash met just before a Hebrew run (left of it) is that run's */
+    if(u.k==='N'){if(r&&r.k==='H')r.parts.push({...u,s:u.s.trim()});else pend={...u,s:u.s.trim()};return}
+    const pn=pend;pend=null;
     /* a part of speech like "(v.)" ends an English entry: the next English word starts a new one */
     const ended=r&&r.k==='E'&&u.k==='E'&&POS1.test(r.parts[r.parts.length-1].s);
     /* a wide gap means another column or a side note, not the same entry */
     const far=r&&u.x0-r.x1>4*Math.max(u.h,r.parts[0].h);
-    if(r&&r.k===u.k&&!ended&&!far){r.parts.push(u);r.x1=Math.max(r.x1,u.x1)}else runs.push({k:u.k,parts:[u],x0:u.x0,x1:u.x1})}));
+    if(r&&r.k===u.k&&!ended&&!far){r.parts.push(u);r.x1=Math.max(r.x1,u.x1)}
+    else runs.push({k:u.k,parts:u.k==='H'&&pn&&u.x0-pn.x1<2*u.h?[pn,u]:[u],x0:u.x0,x1:u.x1})}));
   /* a cell can wrap onto two lines: upper line first; Hebrew reads right to left, so pieces further right come first */
-  runs.forEach(r=>{const ps=r.parts.slice().sort((a,b)=>Math.abs(a.y-b.y)>Math.max(2,.6*Math.min(a.h,b.h))?b.y-a.y:r.k==='H'?b.x0-a.x0:a.x0-b.x0);r.s=ps.map(p=>p.s).join(' ').replace(/\s+/g,' ').trim()});return runs}
+  /* pieces that touch (a word stored letter by letter, "to a"+"chieve") join without a space */
+  runs.forEach(r=>{const ps=r.parts.slice().sort((a,b)=>Math.abs(a.y-b.y)>Math.max(2,.6*Math.min(a.h,b.h))?b.y-a.y:r.k==='H'?b.x0-a.x0:a.x0-b.x0);
+    r.s=ps.map((p,i)=>{if(!i)return p.s;const q=ps[i-1],gap=r.k==='H'?q.x0-p.x1:p.x0-q.x1;
+      return (Math.abs(p.y-q.y)<=.6*Math.min(p.h,q.h)&&gap<.12*p.h&&!/\s$/.test(q.s)&&!/^\s/.test(p.s)?'':' ')+p.s}).join('').replace(/\s+/g,' ').trim()});return runs}
 const bkEn=s=>s.replace(POS,' ').replace(/^\s*\d+\s*[.)\-]?\s*/,'').replace(/[\s:=\-–—•·]+$/,'').replace(/^[\s:=\-–—•·]+/,'').replace(/\s+/g,' ').trim();
 const bkHe=s=>{s=s.replace(/\s+/g,' ').trim();
   /* a bracket at the end that was never opened (an OCR leftover); a comma that came as its own piece sticks to the word before it */
   if((s.match(/\)/g)||[]).length>(s.match(/\(/g)||[]).length)s=s.replace(/\)\s*$/,'');
-  return s.replace(/\s+([,;])/g,'$1').replace(/^[\s:=\-–—•·,]+|[\s:=\-–—•·,]+$/g,'').trim()};
+  return s.replace(/\s+([,;])/g,'$1').replace(/^[\s:=\-–—•·,\/]+|[\s:=\-–—•·,\/]+$/g,'').trim()};
 function bkPairs(runs){
   /* pair neighbouring English / Hebrew runs: as many pairs as possible, then the smallest gaps; a run with no partner (e.g. a word OCR missed) is skipped */
   const memo=new Map();
@@ -603,21 +612,56 @@ function bkPairs(runs){
     let r=best(i+1);const a=runs[i],b=runs[i+1];
     if(a.k!==b.k){const t=best(i+2),g=Math.max(0,b.x0-a.x1);if(t.ps.length+1>r.ps.length||t.ps.length+1===r.ps.length&&t.gap+g<r.gap)r={ps:[a.k==='E'?[a,b]:[b,a],...t.ps],gap:t.gap+g}}
     memo.set(i,r);return r};
-  return best(0).ps.map(([e,h])=>({en:bkEn(e.s),he:bkHe(h.s)})).filter(p=>/[A-Za-z]{2}/.test(p.en)&&p.en.split(' ').length<=6&&HE.test(p.he)&&p.he.split(' ').length<=12)}
+  /* an exercise line is not a word list: a blank to fill in ("to access ______ | A. להתקרב") or an answer letter;
+     in a matching exercise the Hebrew next to the word is someone else's translation */
+  return best(0).ps.filter(([e,h])=>!/_{3,}/.test(e.s+h.s)&&!/\|\s*[A-Ha-h]\s*[.)]?\s*$/.test(e.s)&&!/^\s*[A-Ha-h]\s*[.)]\s/.test(h.s))
+    .map(([e,h])=>({en:bkEn(e.s),he:bkHe(h.s),x0:Math.min(e.x0,h.x0),x1:Math.max(e.x1,h.x1)}))
+    .filter(p=>/[A-Za-z]{2}/.test(p.en)&&p.en.split(' ').length<=10&&HE.test(p.he)&&p.he.split(' ').length<=12&&!/^(chapter|unit|lesson|group|part|section)\s*\d+$/i.test(p.en))}
 /* a line with only one language, just above or below a line of word pairs, is a wrapped cell of that line: join them */
 function bkMerge(lines){
   const has=l=>bkPairs(bkRuns(l)).length>0;
   const one=l=>{const ks=new Set(bkRuns(l).map(r=>r.k));return ks.size===1};
+  /* exercise lines are not a word list: a blank to fill in, or a whole English sentence. They go, with any one-language line
+     just above or below them (the rest of a wrapped exercise line), so those pieces cannot be paired with something else */
+  const exL=lines.filter(l=>l.its.some(t=>/_{3,}/.test(t.s))||l.its.map(t=>t.s).join(' ').replace(/[֐-׿]+/g,' ').split(/\s+/).filter(w=>/[A-Za-z]/.test(w)).length>12);
+  if(exL.length)lines=lines.filter(l=>!exL.includes(l)&&!(one(l)&&exL.some(e=>Math.abs(e.y-l.y)<=1.5*Math.max(e.h,l.h))));
+  /* a row where both cells wrap gives two lines that each look like a pair; in a table they are much closer than the rows are
+     (under 60% of the usual distance), so they are one row */
+  const pl=lines.filter(has);
+  if(pl.length>=4){const gaps=pl.slice(1).map((l,i)=>pl[i].y-l.y).sort((a,b)=>a-b),med=gaps[gaps.length>>1];
+    for(let i=pl.length-1;i>0;i--){const a=pl[i-1],b=pl[i];
+      if(a.y-b.y<.6*med&&bkPairs(bkRuns(a)).length===bkPairs(bkRuns(b)).length){a.its.push(...b.its);a.its.sort((p,q)=>p.x-q.x);lines=lines.filter(l=>l!==b)}}}
   const pairL=lines.filter(has);
   const keep=lines.filter(l=>{if(pairL.includes(l)||!one(l))return true;
     /* ...only when it lies inside that line's width: a table header in another column ("Word  Definition") is not part of it */
     const inside=p=>{const a=Math.min(...p.its.map(t=>t.x))-5,b=Math.max(...p.its.map(t=>t.x+t.w))+5;return l.its.every(t=>t.x>=a&&t.x+t.w<=b)};
-    const near=pairL.map(p=>[p,Math.abs(p.y-l.y)]).filter(([p,d])=>d<=1.25*Math.max(p.h,l.h)&&inside(p)).sort((a,b)=>a[1]-b[1])[0];
+    const near=pairL.map(p=>[p,Math.abs(p.y-l.y)]).filter(([p,d])=>d<=1.5*Math.max(p.h,l.h)&&inside(p)).sort((a,b)=>a[1]-b[1])[0];
     if(!near)return true;near[0].its.push(...l.its);return false});
-  keep.forEach(l=>l.its.sort((a,b)=>a.x-b.x));return keep}
+  keep.forEach(l=>l.its.sort((a,b)=>a.x-b.x));
+  /* a cell that wraps on both sides has no line with both languages ("weather" / "תחזית מזג האוויר" / "forecast"):
+     two or three close one-language lines that together make a pair are one line */
+  const out=[];
+  for(let i=0;i<keep.length;i++){const l=keep[i];let done=false;
+    if(!has(l))for(const k of [3,2]){const g=keep.slice(i,i+k);if(g.length<k||g.some(x=>has(x)))continue;
+      if(g.some((x,j)=>j&&g[j-1].y-x.y>1.5*Math.max(x.h,g[j-1].h)))continue;
+      const m={y:g[0].y,h:Math.max(...g.map(x=>x.h)),its:g.flatMap(x=>x.its).sort((a,b)=>a.x-b.x)};
+      if(has(m)){out.push(m);i+=k-1;done=true;break}}
+    if(!done)out.push(l)}
+  return out}
+/* headings with a number: "Chapter 3" / "Unit 3" / "Lesson 3" start a chapter; "Group 2" / "Part 2" / "Section 2" is a part of the
+   chapter seen last. A line can hold several ("Group 1      Group 3" = two columns), each with its own x. */
+const HMAIN=/^(chapter|unit|lesson)$/i,HSUB=/^(group|part|section)$/i;
+function bkHeads(line){const t=line.its.map(x=>x.s).join(' ').replace(/\s+/g,' ').trim();
+  if(HE.test(t)||t.split(' ').length>8)return [];
+  const toks=[];line.its.forEach(it=>it.s.split(/\s+/).filter(Boolean).forEach((s,i,a)=>toks.push({s,x:it.x+it.w*i/a.length})));
+  const out=[];for(let i=0;i<toks.length-1;i++){const w=toks[i].s.replace(/[^A-Za-z]/g,''),n=toks[i+1].s.match(/^(\d{1,3})[.:)]?$/);
+    if(!n||!(HMAIN.test(w)||HSUB.test(w)))continue;
+    out.push({main:HMAIN.test(w),label:w[0].toUpperCase()+w.slice(1).toLowerCase()+' '+n[1],x:toks[i].x,y:line.y});i++}
+  return out}
 function bkTitle(lines,firstPair){
   for(let i=0;i<lines.length&&i<(firstPair<0?lines.length:firstPair);i++){const t=lines[i].its.map(x=>x.s).join(' ').replace(/\s+/g,' ').trim();
-    if(HE.test(t)||!/[A-Za-z]{3}/.test(t))continue;
+    /* not a heading: a word bank of an exercise ("to chase • to enter") or a line with a blank */
+    if(HE.test(t)||!/[A-Za-z]{3}/.test(t)||bkHeads(lines[i]).length||/[•·]|_{3,}/.test(t))continue;
     const w=t.split(' ');if(w.length>10||/[.,;]$/.test(t))continue;
     /* drop marks before the first word (a decoration read as "- -") */
     return t.replace(/^[^A-Za-z0-9]+/,'').replace(/[\s\-–—•·:|]+$/,'')}
@@ -693,7 +737,7 @@ $('#wbook').onchange=async e=>{const files=[...e.target.files];e.target.value=''
       if(pdfChars(tc.items)>=30)return {items:tc.items,ocr:false};
       say();return {items:await ocrItems(await pageCanvas(doc,n)),ocr:true}}})))}};
 async function bookScan(jobs){
-  ctrl={stop:false};let prev=$('#aCh').value.trim(),fails=0,ocrN=0,ocrFound=0,ocrConf=0;
+  ctrl={stop:false};let prev=$('#aCh').value.trim(),sub='',fails=0,ocrN=0,ocrFound=0,ocrConf=0;
   for(let i=0;i<jobs.length&&!ctrl.stop;i++){
     rev.innerHTML=`<b><span class="spin"></span>${jobs[i].img||ocrN?'מזהה':'קורא'} ${esc(jobs[i].label)} (${i+1} מתוך ${jobs.length})</b><div class="pbar"><i style="width:${i/jobs.length*100}%"></i></div>
       <p class="sub">נמצאו עד עכשיו ${found.length} מילים${ocrN?' · זיהוי מתמונה לוקח כמה שניות לעמוד':''}</p><button class="chip" id="stop" style="margin-top:8px">עצור והצג מה שנמצא</button>`;
@@ -701,9 +745,20 @@ async function bookScan(jobs){
     await new Promise(r=>setTimeout(r,0));
     try{const {items,ocr}=await jobs[i].get(()=>{const b=rev.querySelector('b');if(b)b.innerHTML=`<span class="spin"></span>מזהה ${esc(jobs[i].label)} (${i+1} מתוך ${jobs.length})`});if(ocr){ocrN++;ocrConf+=items.conf||0}
       const lines=bkMerge(bkLines(items));const prs=lines.map(l=>bkPairs(bkRuns(l)));
-      const t=bkTitle(lines,prs.findIndex(p=>p.length));if(t)prev=canon(t);
-      const ps=prs.flat();if(ocr)ocrFound+=ps.length;
-      ps.forEach(p=>found.push({en:p.en,he:p.he,ch:prev||NOCH}))}
+      const heads=lines.flatMap(bkHeads),mains=heads.filter(h=>h.main),subs=heads.filter(h=>!h.main);
+      /* a title without a number (e.g. "Computers that Know How You Feel") names the chapter, when the page has no "Chapter 3" heading */
+      if(!mains.length){const t=bkTitle(lines,prs.findIndex(p=>p.length));if(t){prev=canon(t);sub=''}}
+      const ps=prs.flatMap((p,i)=>p.map(q=>({...q,y:lines[i].y})));if(ocr)ocrFound+=ps.length;
+      ps.forEach(p=>{
+        /* chapter: the nearest "Chapter N" above the word on this page, else the one carried from earlier pages */
+        const m=mains.filter(h=>h.y>p.y).sort((a,b)=>a.y-b.y)[0];
+        /* group: a heading above the word, in its column (its x not right of the word), and below that chapter heading */
+        const gs=subs.filter(h=>h.y>p.y&&h.x<=p.x1+5&&(!m||h.y<m.y));let g=m?'':sub;
+        if(gs.length){const cx=Math.max(...gs.map(h=>h.x));g=gs.filter(h=>cx-h.x<40).sort((a,b)=>a.y-b.y)[0].label}
+        const ch=m?canon(m.label):prev;found.push({en:p.en,he:p.he,ch:ch?canon(ch+(g?' · '+g:'')):(g||NOCH)})});
+      /* carry to the next page: the last chapter heading, and the last group after it (columns left to right, each top to bottom) */
+      const lastM=mains.sort((a,b)=>a.y-b.y)[0];if(lastM){prev=canon(lastM.label);sub=''}
+      const after=subs.filter(h=>!lastM||h.y<lastM.y).sort((a,b)=>a.x-b.x>40?1:b.x-a.x>40?-1:b.y-a.y);if(after.length)sub=after[after.length-1].label}
     catch(err){if(err&&err.ocrLoad){if(ocrW)ocrW=null;if(!found.length){closeBtn('לא הצלחתי לטעון את מנוע זיהוי הטקסט מהתמונה. בדוק את החיבור לאינטרנט ונסה שוב.');pdfDoc=null;return}break}console.warn('scan',jobs[i].label,err);fails++}}
   pdfDoc=null;if(ocrW){const w=ocrW;ocrW=null;w.terminate().catch(()=>{})}
   const tip=ocrN&&(ocrFound<2*ocrN||ocrConf/ocrN<70)?'📷 טיפ: בתמונות זוהו מעט מילים. כדאי לצלם את הדף ישר מלמעלה, באור טוב, כשהדף ממלא את כל התמונה.':'';
