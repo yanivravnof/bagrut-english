@@ -215,6 +215,8 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical}
 <section id="vWords" class="sheet"><div class="in">
   <label class="photo" id="photoL" style="display:none"><span class="ic">📚</span><span>העלה ספר (PDF) או צלם עמודים<small>אזהה את טבלאות המילים, אחלק אותן לפי פרקים ואתרגם מה שחסר</small></span>
     <input type="file" id="pic" accept="image/*,application/pdf" multiple></label>
+  <label class="photo" id="bookL"><span class="ic">📚</span><span>סריקת ספר או צילום<small>ספר PDF, או תמונות של עמודים (אפשר כמה ביחד, גם מהטלפון). אמצא את המילים באנגלית ואת התרגומים, ואחלק אותם לפי פרקים. תוכל לבדוק ולתקן לפני שהן נוספות</small></span>
+    <input type="file" id="wbook" accept="application/pdf,.pdf,image/*" multiple></label>
   <div id="rev"></div>
   <div class="chrow"><label for="aCh">פרק:</label><input id="aCh" list="chList" placeholder="למשל: Unit 1" autocomplete="off" style="min-height:42px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent;width:100%"><datalist id="chList"></datalist></div>
   <form class="add" id="addF">
@@ -431,7 +433,7 @@ function renderList(){
   const ban=dg.length?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:14px"><b>נראה שיש פרקים כפולים</b><p class="sub" style="margin:4px 0 8px">${dg.map(g=>g.map(x=>esc(x[0])).join(' / ')).join(' · ')}</p><button class="pri" id="mrg">אחד אותם</button></div>`:'';
   const dw=dupWordCount();
   const ban2=dw?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:14px"><b>${dw} מילים מופיעות פעמיים באותו פרק</b><p class="sub" style="margin:4px 0 8px">אשאיר כל מילה פעם אחת, אחבר את התרגומים ואשמור את התוצאות שלך.</p><button class="pri" id="cdw">נקה כפילויות</button></div>`:'';
-  $('#list').innerHTML=ban+ban2+(out||`<p class="sub" style="padding:14px 0">${words.length?'אין תוצאות.':(sampler?'עוד אין מילים. העלה ספר, צלם עמוד, הוסף מילה למעלה או הדבק רשימה ב"הוספת הרבה מילים בבת אחת".':'עוד אין מילים. כתוב מילה ותרגום למעלה ולחץ "הוסף", או פתח את "הוספת הרבה מילים בבת אחת" והדבק רשימה שלמה, שורה לכל מילה.')}</p>`);
+  $('#list').innerHTML=ban+ban2+(out||`<p class="sub" style="padding:14px 0">${words.length?'אין תוצאות.':(sampler?'עוד אין מילים. העלה ספר, צלם עמוד, הוסף מילה למעלה או הדבק רשימה ב"הוספת הרבה מילים בבת אחת".':'עוד אין מילים. העלה למעלה ספר מילים (PDF), כתוב מילה ותרגום ולחץ "הוסף", או פתח את "הוספת הרבה מילים בבת אחת" והדבק רשימה שלמה, שורה לכל מילה.')}</p>`);
   if(view==='learn'&&(!learn||learn.done))renderLearn();
   if($('#mrg'))$('#mrg').onclick=mergeDups;if($('#cdw'))$('#cdw').onclick=cleanDupWords;
 }
@@ -541,12 +543,12 @@ async function scan(batches){
   }
   showRev(fails);
 }
-function showRev(fails){
-  if(!found.length){closeBtn(fails?errMsg()+' נסה שוב, או צילום חד יותר.':'לא מצאתי טבלאות מילים. נסה צילום חד וקרוב יותר, או עמודים אחרים.');return}
+function showRev(fails,empty,tip){
+  if(!found.length){closeBtn(empty||(fails?errMsg()+' נסה שוב, או צילום חד יותר.':'לא מצאתי טבלאות מילים. נסה צילום חד וקרוב יותר, או עמודים אחרים.'));return}
   const seen=new Set();found.forEach(w=>{const ek=enKey(w.en)||w.en.toLowerCase(),k=ek+'|'+chKey(w.ch);w.dup=seen.has(k)||words.some(x=>(enKey(x.en)||x.en.toLowerCase())===ek&&chKey(chOf(x))===chKey(w.ch));w.on=!w.dup;seen.add(k)});
   const groups=[...new Set(found.map(w=>w.ch))];
   rev.innerHTML=`<b>מצאתי ${found.length} מילים ב-${groups.length} פרקים</b>
-    <p class="sub" style="margin-top:4px">בדוק ותקן לפני שמוסיפים. אפשר לשנות שם פרק. ${found.some(w=>w.g)?'תרגומים במסגרת מקווקוות הוספתי בעצמי.':''}${fails?` (${fails} קבוצות עמודים לא נקראו)`:''}</p>
+    <p class="sub" style="margin-top:4px">בדוק ותקן לפני שמוסיפים. אפשר לשנות שם פרק. ${found.some(w=>w.g)?'תרגומים במסגרת מקווקוות הוספתי בעצמי.':''}${fails?` (${fails} קבוצות עמודים לא נקראו)`:''}</p>${tip?`<p class="note" style="margin:6px 0 0">${esc(tip)}</p>`:''}
     ${groups.map((g,gi)=>{const ws=found.map((w,i)=>[w,i]).filter(([w])=>w.ch===g);
       return `<details ${groups.length<=3?'open':''}><summary><input type="checkbox" data-g="${gi}" ${ws.some(([w])=>w.on)?'checked':''} aria-label="כל הפרק"><b style="flex:1">${esc(g)}</b><span class="sub">${ws.length} מילים ▾</span></summary>
       <label class="sub" style="display:block;margin-top:8px">שם הפרק<input type="text" data-gn="${gi}" value="${esc(g)}" style="font-weight:700;margin-top:4px"></label>
@@ -562,6 +564,150 @@ function showRev(fails){
     $('#addMsg').textContent=n?`נוספו ${n} מילים.`:'לא נוספו מילים חדשות.';renderList();renderQuiz();
     if(n){$('#bakMsg').innerHTML='<b style="color:var(--blue)">כדאי לשמור עכשיו את הספר לקובץ, כדי שלא תצטרך לסרוק שוב ↑</b>';$('#sav').scrollIntoView({block:'center',behavior:'smooth'})}};
 }
+
+/* ---------- word book from the PDF's own text (no AI) ----------
+   each page: text items -> lines (by y) -> runs of English / Hebrew (by x) -> pairs "word (pos.) תרגום", one or two columns per line.
+   chapter = the first English line at the top of the page, above the word pairs; a page without one continues the previous chapter. */
+const HE=/[֐-׿]/,EN=/[A-Za-z]/;
+const POS=/\(\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?(?:\s*[\/,&]\s*(?:n|v|adj|adv|prep|conj|pron|phr|phrv|pl|sing|interj|det|num|aux|abbr|exp|expr|idiom)\.?)*\s*\)/gi;
+const POS1=new RegExp(POS.source+'\\s*$','i');
+function bkLines(items){
+  const its=items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width||0,h:Math.abs(t.height||t.transform[3]||10)}));
+  its.sort((a,b)=>b.y-a.y);const lines=[];
+  its.forEach(t=>{const L=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2,Math.min(l.h,t.h)*.5));if(L){L.its.push(t);L.h=Math.max(L.h,t.h)}else lines.push({y:t.y,h:t.h,its:[t]})});
+  lines.sort((a,b)=>b.y-a.y);lines.forEach(l=>l.its.sort((a,b)=>a.x-b.x));return lines}
+/* split one text item into English / Hebrew pieces (an item can hold both, e.g. "reliability (n.) אמינות") */
+function bkUnits(t){const out=[];const parts=t.s.split(/([֐-׿][֐-׿\s,;'"׳״()\-–.\/]*[֐-׿)][,;.]?)|([֐-׿])/).filter(Boolean);
+  const n=parts.length;parts.forEach((p,i)=>{const k=HE.test(p)?'H':EN.test(p)?'E':/^\s*[,;]\s*$/.test(p)?'N':'';if(!k)return;const x0=t.x+t.w*i/n,x1=t.x+t.w*(i+1)/n;
+    const last=out[out.length-1];if(last&&last.k===k){last.s+=' '+p;last.x1=x1}else out.push({k,s:p,x0,x1,y:t.y,h:t.h})});return out}
+function bkRuns(line){const runs=[];
+  line.its.forEach(t=>bkUnits(t).forEach(u=>{const r=runs[runs.length-1];
+    /* a lone comma between two Hebrew words belongs to that translation; anywhere else it is dropped */
+    if(u.k==='N'){if(r&&r.k==='H')r.parts.push({...u,s:u.s.trim()});return}
+    /* a part of speech like "(v.)" ends an English entry: the next English word starts a new one */
+    const ended=r&&r.k==='E'&&u.k==='E'&&POS1.test(r.parts[r.parts.length-1].s);
+    /* a wide gap means another column or a side note, not the same entry */
+    const far=r&&u.x0-r.x1>4*Math.max(u.h,r.parts[0].h);
+    if(r&&r.k===u.k&&!ended&&!far){r.parts.push(u);r.x1=Math.max(r.x1,u.x1)}else runs.push({k:u.k,parts:[u],x0:u.x0,x1:u.x1})}));
+  /* a cell can wrap onto two lines: upper line first; Hebrew reads right to left, so pieces further right come first */
+  runs.forEach(r=>{const ps=r.parts.slice().sort((a,b)=>Math.abs(a.y-b.y)>Math.max(2,.6*Math.min(a.h,b.h))?b.y-a.y:r.k==='H'?b.x0-a.x0:a.x0-b.x0);r.s=ps.map(p=>p.s).join(' ').replace(/\s+/g,' ').trim()});return runs}
+const bkEn=s=>s.replace(POS,' ').replace(/^\s*\d+\s*[.)\-]?\s*/,'').replace(/[\s:=\-–—•·]+$/,'').replace(/^[\s:=\-–—•·]+/,'').replace(/\s+/g,' ').trim();
+const bkHe=s=>{s=s.replace(/\s+/g,' ').trim();
+  /* a bracket at the end that was never opened (an OCR leftover); a comma that came as its own piece sticks to the word before it */
+  if((s.match(/\)/g)||[]).length>(s.match(/\(/g)||[]).length)s=s.replace(/\)\s*$/,'');
+  return s.replace(/\s+([,;])/g,'$1').replace(/^[\s:=\-–—•·,]+|[\s:=\-–—•·,]+$/g,'').trim()};
+function bkPairs(runs){
+  /* pair neighbouring English / Hebrew runs: as many pairs as possible, then the smallest gaps; a run with no partner (e.g. a word OCR missed) is skipped */
+  const memo=new Map();
+  const best=i=>{if(i>=runs.length-1)return {ps:[],gap:0};if(memo.has(i))return memo.get(i);
+    let r=best(i+1);const a=runs[i],b=runs[i+1];
+    if(a.k!==b.k){const t=best(i+2),g=Math.max(0,b.x0-a.x1);if(t.ps.length+1>r.ps.length||t.ps.length+1===r.ps.length&&t.gap+g<r.gap)r={ps:[a.k==='E'?[a,b]:[b,a],...t.ps],gap:t.gap+g}}
+    memo.set(i,r);return r};
+  return best(0).ps.map(([e,h])=>({en:bkEn(e.s),he:bkHe(h.s)})).filter(p=>/[A-Za-z]{2}/.test(p.en)&&p.en.split(' ').length<=6&&HE.test(p.he)&&p.he.split(' ').length<=12)}
+/* a line with only one language, just above or below a line of word pairs, is a wrapped cell of that line: join them */
+function bkMerge(lines){
+  const has=l=>bkPairs(bkRuns(l)).length>0;
+  const one=l=>{const ks=new Set(bkRuns(l).map(r=>r.k));return ks.size===1};
+  const pairL=lines.filter(has);
+  const keep=lines.filter(l=>{if(pairL.includes(l)||!one(l))return true;
+    /* ...only when it lies inside that line's width: a table header in another column ("Word  Definition") is not part of it */
+    const inside=p=>{const a=Math.min(...p.its.map(t=>t.x))-5,b=Math.max(...p.its.map(t=>t.x+t.w))+5;return l.its.every(t=>t.x>=a&&t.x+t.w<=b)};
+    const near=pairL.map(p=>[p,Math.abs(p.y-l.y)]).filter(([p,d])=>d<=1.25*Math.max(p.h,l.h)&&inside(p)).sort((a,b)=>a[1]-b[1])[0];
+    if(!near)return true;near[0].its.push(...l.its);return false});
+  keep.forEach(l=>l.its.sort((a,b)=>a.x-b.x));return keep}
+function bkTitle(lines,firstPair){
+  for(let i=0;i<lines.length&&i<(firstPair<0?lines.length:firstPair);i++){const t=lines[i].its.map(x=>x.s).join(' ').replace(/\s+/g,' ').trim();
+    if(HE.test(t)||!/[A-Za-z]{3}/.test(t))continue;
+    const w=t.split(' ');if(w.length>10||/[.,;]$/.test(t))continue;
+    /* drop marks before the first word (a decoration read as "- -") */
+    return t.replace(/^[^A-Za-z0-9]+/,'').replace(/[\s\-–—•·:|]+$/,'')}
+  return ''}
+/* OCR for scanned pages and photos: Tesseract.js (English + Hebrew), loaded from a CDN only when it is first needed */
+let ocrW=null;
+async function ocrWorker(){if(ocrW)return ocrW;
+  try{if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');ocrW=await Tesseract.createWorker(['eng','heb'],1)}
+  catch(e){const err=new Error('ocr-load');err.ocrLoad=true;throw err}
+  return ocrW}
+/* OCR words become the same kind of items pdf.js gives, so the same pair finder reads them (y grows upward, like in a PDF) */
+/* a tilted photo mixes up the rows: measure the tilt from Tesseract's own text lines, turn the picture straight and read it again */
+function skew(data){const a=(data.lines||[]).filter(l=>l.baseline&&l.baseline.x1-l.baseline.x0>80).map(l=>Math.atan2(l.baseline.y1-l.baseline.y0,l.baseline.x1-l.baseline.x0)).sort((p,q)=>p-q);return a.length>=3?a[a.length>>1]:0}
+function rotated(c,ang){const s=Math.abs(Math.sin(ang)),k=Math.abs(Math.cos(ang));const o=whiteCanvas(c.width*k+c.height*s,c.width*s+c.height*k);const g=o.getContext('2d');
+  /* fill the new corners with the photo's own background colour: white corners around a grey photo make Tesseract find nothing */
+  const cg=c.getContext('2d'),px=[[2,2],[c.width-3,2],[2,c.height-3],[c.width-3,c.height-3]].map(([x,y])=>cg.getImageData(x,y,1,1).data);
+  g.fillStyle=`rgb(${[0,1,2].map(i=>Math.round(px.reduce((a,p)=>a+p[i],0)/4)).join(',')})`;g.fillRect(0,0,o.width,o.height);
+  g.translate(o.width/2,o.height/2);g.rotate(-ang);g.drawImage(c,-c.width/2,-c.height/2);return o}
+/* before OCR: black and white at an automatic threshold (Otsu), then erase long straight lines (table borders, grid paper):
+   Tesseract does not find the words inside bordered tables, and reads them well once the lines are gone */
+function ocrClean(src){const W=src.width,H=src.height;const c=whiteCanvas(W,H);const g=c.getContext('2d');g.drawImage(src,0,0);
+  const im=g.getImageData(0,0,W,H),d=im.data,L=new Uint8Array(W*H),hist=new Array(256).fill(0);
+  for(let i=0,j=0;j<L.length;i+=4,j++)L[j]=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);
+  /* even out the light (a shadow or a dark corner in a photo): the paper's brightness around each point, taken from the
+     brightest pixel of its block and the blocks next to it, becomes white */
+  const S=Math.max(16,Math.round(Math.max(W,H)/40)),bw=Math.ceil(W/S),bh=Math.ceil(H/S),M=new Float32Array(bw*bh),P=new Float32Array(bw*bh);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let m=0;for(let y=by*S;y<Math.min(H,by*S+S);y+=2)for(let x=bx*S;x<Math.min(W,bx*S+S);x+=2)if(L[y*W+x]>m)m=L[y*W+x];M[by*bw+bx]=m}
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let m=0;for(let yy=Math.max(0,by-1);yy<=Math.min(bh-1,by+1);yy++)for(let xx=Math.max(0,bx-1);xx<=Math.min(bw-1,bx+1);xx++)m=Math.max(m,M[yy*bw+xx]);P[by*bw+bx]=Math.max(30,m)}
+  for(let y=0;y<H;y++){const fy=Math.min(bh-1.001,Math.max(0,y/S-.5)),y0=Math.floor(fy),ty=fy-y0,y1=Math.min(bh-1,y0+1);
+    for(let x=0;x<W;x++){const fx=Math.min(bw-1.001,Math.max(0,x/S-.5)),x0=Math.floor(fx),tx=fx-x0,x1=Math.min(bw-1,x0+1);
+      const bg=(P[y0*bw+x0]*(1-tx)+P[y0*bw+x1]*tx)*(1-ty)+(P[y1*bw+x0]*(1-tx)+P[y1*bw+x1]*tx)*ty;const j=y*W+x;L[j]=Math.min(255,Math.round(L[j]/bg*255));hist[L[j]]++}}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=L.length-wB;if(!wF)break;sB+=t*hist[t];const v=wB*wF*(sB/wB-(sum-sB)/wF)**2;if(v>best){best=v;th=t}}
+  const B=new Uint8Array(W*H);for(let j=0;j<B.length;j++)B[j]=L[j]<th?1:0;
+  const E=new Uint8Array(W*H),minH=Math.round(W/20),minV=Math.round(H/30);
+  for(let y=0;y<H;y++){let s=-1;for(let x=0;x<=W;x++){const b=x<W&&B[y*W+x];if(b&&s<0)s=x;if(!b&&s>=0){if(x-s>=minH)for(let k=s;k<x;k++)E[y*W+k]=1;s=-1}}}
+  for(let x=0;x<W;x++){let s=-1;for(let y=0;y<=H;y++){const b=y<H&&B[y*W+x];if(b&&s<0)s=y;if(!b&&s>=0){if(y-s>=minV)for(let k=s;k<y;k++)E[k*W+x]=1;s=-1}}}
+  for(let j=0,i=0;j<B.length;j++,i+=4){const v=B[j]&&!E[j]?0:255;d[i]=d[i+1]=d[i+2]=v}
+  g.putImageData(im,0,0);return c}
+async function ocrItems(src){const w=await ocrWorker();let {data}=await w.recognize(ocrClean(src));
+  const ang=skew(data);if(Math.abs(ang)>.009&&Math.abs(ang)<.35)({data}=await w.recognize(ocrClean(rotated(src,ang))));
+  /* drop invisible direction marks; an "English" word with low confidence or odd characters is usually misread Hebrew; so is a lone Hebrew letter */
+  const out=(data.words||[]).map(x=>({...x,text:(x.text||'').replace(/[‎‏‪-‮]/g,'').trim()}))
+    .filter(x=>x.text&&x.confidence>=25&&(HE.test(x.text)?x.text.replace(/[^֐-׿]/g,'').length>1&&!/[0-9A-Za-z]/.test(x.text):x.confidence>=45&&/^[A-Za-z'’().,\/;:\-]+$/.test(x.text)&&!/[a-z][A-Z]/.test(x.text)&&!(/^[A-Z]{2,4}$/.test(x.text)&&x.confidence<85)&&!(x.text.replace(/[^A-Za-z]/g,'').length<3&&x.confidence<85)))
+    .map(x=>{const b=x.bbox,h=Math.max(1,b.y1-b.y0);return {str:x.text,transform:[1,0,0,h,b.x0,-(b.y0+b.y1)/2],width:b.x1-b.x0,height:h}});
+  out.conf=data.confidence||0;return out}
+function whiteCanvas(w,h){const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);return c}
+async function pageCanvas(doc,n){const p=await doc.getPage(n);const v=p.getViewport({scale:1});const vp=p.getViewport({scale:Math.min(3,2000/v.width)});
+  const c=whiteCanvas(vp.width,vp.height);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c}
+/* photos: big ones are scaled down to 2500px, small ones up to about 2000px (up to x2): Tesseract reads small letters badly */
+async function imgCanvas(f){const b=await createImageBitmap(f);const m=Math.max(b.width,b.height);const k=Math.min(2500/m,Math.max(1,Math.min(2,2000/m)));
+  const c=whiteCanvas(b.width*k,b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close&&b.close();return c}
+const pdfChars=items=>items.reduce((s,t)=>s+(t.str||'').replace(/\s/g,'').length,0);
+
+$('#wbook').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  rev.style.display='block';found=[];
+  const pdf=files.find(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
+  if(!pdf){const imgs=files.filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|heic|bmp|gif)$/i.test(f.name));
+    if(!imgs.length){closeBtn('אפשר לבחור קובץ PDF או תמונות.');return}
+    imgs.sort((a,b)=>coll.compare(a.name,b.name));
+    bookScan(imgs.map((f,i)=>({img:true,label:`תמונה ${i+1}`,get:async()=>({items:await ocrItems(await imgCanvas(f)),ocr:true})})));return}
+  rev.innerHTML='<span class="spin"></span>פותח את הספר...';
+  try{const lib=await pdfjs();pdfDoc=await lib.getDocument({data:await pdf.arrayBuffer()}).promise}catch(err){closeBtn('לא הצלחתי לפתוח את קובץ ה-PDF.');return}
+  const N=pdfDoc.numPages,doc=pdfDoc;
+  rev.innerHTML=`<b>${esc(pdf.name)} — ${N} עמודים</b>
+    <p class="sub" style="margin:6px 0 10px">אילו עמודים לסרוק? (אפשר להשאיר הכל, או לכתוב למשל 5, 23-24). עמודים סרוקים כתמונה לוקחים יותר זמן.</p>
+    <input type="text" id="pg" class="ltr" value="1-${N}" placeholder="5, 23-24, 41">
+    <div class="row" style="margin-top:10px"><button class="pri" id="go">מצא את המילים</button><button class="chip" id="rx">ביטול</button></div>`;
+  $('#rx').onclick=()=>{rev.style.display='none';pdfDoc=null};
+  $('#go').onclick=()=>{const pages=parsePages($('#pg').value,N);if(!pages.length){$('#pg').focus();return}
+    /* each page: read its text; a page with almost no text is scanned, so draw it and recognise it */
+    bookScan(pages.map(n=>({label:`עמוד ${n}`,get:async say=>{const tc=await (await doc.getPage(n)).getTextContent();
+      if(pdfChars(tc.items)>=30)return {items:tc.items,ocr:false};
+      say();return {items:await ocrItems(await pageCanvas(doc,n)),ocr:true}}})))}};
+async function bookScan(jobs){
+  ctrl={stop:false};let prev=$('#aCh').value.trim(),fails=0,ocrN=0,ocrFound=0,ocrConf=0;
+  for(let i=0;i<jobs.length&&!ctrl.stop;i++){
+    rev.innerHTML=`<b><span class="spin"></span>${jobs[i].img||ocrN?'מזהה':'קורא'} ${esc(jobs[i].label)} (${i+1} מתוך ${jobs.length})</b><div class="pbar"><i style="width:${i/jobs.length*100}%"></i></div>
+      <p class="sub">נמצאו עד עכשיו ${found.length} מילים${ocrN?' · זיהוי מתמונה לוקח כמה שניות לעמוד':''}</p><button class="chip" id="stop" style="margin-top:8px">עצור והצג מה שנמצא</button>`;
+    $('#stop').onclick=()=>{ctrl.stop=true;$('#stop').disabled=true;$('#stop').textContent='עוצר אחרי העמוד הזה...'};
+    await new Promise(r=>setTimeout(r,0));
+    try{const {items,ocr}=await jobs[i].get(()=>{const b=rev.querySelector('b');if(b)b.innerHTML=`<span class="spin"></span>מזהה ${esc(jobs[i].label)} (${i+1} מתוך ${jobs.length})`});if(ocr){ocrN++;ocrConf+=items.conf||0}
+      const lines=bkMerge(bkLines(items));const prs=lines.map(l=>bkPairs(bkRuns(l)));
+      const t=bkTitle(lines,prs.findIndex(p=>p.length));if(t)prev=canon(t);
+      const ps=prs.flat();if(ocr)ocrFound+=ps.length;
+      ps.forEach(p=>found.push({en:p.en,he:p.he,ch:prev||NOCH}))}
+    catch(err){if(err&&err.ocrLoad){if(ocrW)ocrW=null;if(!found.length){closeBtn('לא הצלחתי לטעון את מנוע זיהוי הטקסט מהתמונה. בדוק את החיבור לאינטרנט ונסה שוב.');pdfDoc=null;return}break}console.warn('scan',jobs[i].label,err);fails++}}
+  pdfDoc=null;if(ocrW){const w=ocrW;ocrW=null;w.terminate().catch(()=>{})}
+  const tip=ocrN&&(ocrFound<2*ocrN||ocrConf/ocrN<70)?'📷 טיפ: בתמונות זוהו מעט מילים. כדאי לצלם את הדף ישר מלמעלה, באור טוב, כשהדף ממלא את כל התמונה.':'';
+  showRev(fails,'לא מצאתי זוגות של מילה באנגלית ותרגום בעברית. '+(tip||'נסה טווח עמודים אחר.')+' אפשר גם להוסיף מילים ידנית למטה, או להדביק רשימה ב"הוספת הרבה מילים בבת אחת".',tip)}
 
 /* ---------- bagrut exams ---------- */
 let exams=Object.assign({file:'',pages:0,items:[]},ls.get('vq-exams',{}));
@@ -961,7 +1107,7 @@ function chips(key,opts){return opts.map(([v,t])=>`<button class="chip" data-k="
 function renderQuiz(){
   quiz=null;const el=$('#quiz');
   if(!words.length){el.innerHTML=`<div class="empty"><div class="word ltr"><mark>Hello!</mark></div>
-    <p>${sampler?'מוסיפים מילים באנגלית — או מעלים את כל הספר — ואני בוחן אותך עליהן לפי פרקים.':'מוסיפים מילים באנגלית — אחת אחת או רשימה שלמה — ואני בוחן אותך עליהן לפי פרקים.'}</p>
+    <p>${sampler?'מוסיפים מילים באנגלית — או מעלים את כל הספר — ואני בוחן אותך עליהן לפי פרקים.':'מוסיפים מילים באנגלית — אחת אחת, רשימה שלמה או ספר PDF — ואני בוחן אותך עליהן לפי פרקים.'}</p>
     <div class="row" style="justify-content:center">${sampler?'<button class="pri" id="goPic">📚 העלה ספר או צלם</button>':''}<button class="pri" id="goAdd">הוסף מילים</button><button class="chip" id="sample">נסה עם מילים לדוגמה</button></div></div>`;
     $('#goAdd').onclick=()=>tab('words');
     if($('#goPic'))$('#goPic').onclick=()=>{tab('words');$('#pic').click()};
