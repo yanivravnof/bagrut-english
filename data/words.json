@@ -1,0 +1,815 @@
+{
+"version": 1,
+"words": [
+{
+"id": "b001",
+"en": "facial expression",
+"he": "הבעת פנים",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b002",
+"en": "reveal",
+"he": "לחשוף, לגלות",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b003",
+"en": "emotion",
+"he": "רגש",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b004",
+"en": "frown",
+"he": "קימוט מצח, הבעת כעס",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b005",
+"en": "delight",
+"he": "הנאה, שמחה רבה",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b006",
+"en": "amusement",
+"he": "שעשוע",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b007",
+"en": "advertising agency",
+"he": "משרד פרסום",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b008",
+"en": "potential customer",
+"he": "לקוח פוטנציאלי",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b009",
+"en": "interpret",
+"he": "לפרש",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b010",
+"en": "reliability",
+"he": "אמינות",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b011",
+"en": "improvement",
+"he": "שיפור",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b012",
+"en": "monitor",
+"he": "לעקוב, לנטר",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b013",
+"en": "drowsiness",
+"he": "ישנוניות",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b014",
+"en": "confusion",
+"he": "בלבול",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b015",
+"en": "benefit",
+"he": "תועלת",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b016",
+"en": "prescribe",
+"he": "לרשום (תרופה)",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b017",
+"en": "anxiety",
+"he": "חרדה",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b018",
+"en": "privacy",
+"he": "פרטיות",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b019",
+"en": "permission",
+"he": "רשות, היתר",
+"ch": "טקסט: Computers That Know How You Feel · קיץ 2016 מועד ב"
+},
+{
+"id": "b020",
+"en": "reform",
+"he": "רפורמה, שינוי",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b021",
+"en": "well-being",
+"he": "רווחה, שלומות",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b022",
+"en": "cage",
+"he": "כלוב",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b023",
+"en": "enable",
+"he": "לאפשר",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b024",
+"en": "nutrition",
+"he": "תזונה",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b025",
+"en": "fundamental",
+"he": "יסודי, בסיסי",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b026",
+"en": "achieve",
+"he": "להשיג",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b027",
+"en": "conclusion",
+"he": "מסקנה",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b028",
+"en": "inhabitant",
+"he": "תושב",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b029",
+"en": "enclosure",
+"he": "מתחם סגור",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b030",
+"en": "provided that",
+"he": "בתנאי ש",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b031",
+"en": "cope with",
+"he": "להתמודד עם",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b032",
+"en": "harsh",
+"he": "קשה, קשוח",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b033",
+"en": "wildlife",
+"he": "חיות בר",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b034",
+"en": "native",
+"he": "מקומי, ילידי",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b035",
+"en": "species",
+"he": "מין (של בעלי חיים)",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b036",
+"en": "institution",
+"he": "מוסד",
+"ch": "טקסט: The Future of Zoos · קיץ 2012 מועד א"
+},
+{
+"id": "b037",
+"en": "vision",
+"he": "חזון",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b038",
+"en": "revolutionary",
+"he": "מהפכני",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b039",
+"en": "means of transportation",
+"he": "אמצעי תחבורה",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b040",
+"en": "vehicle",
+"he": "כלי רכב",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b041",
+"en": "aircraft",
+"he": "כלי טיס",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b042",
+"en": "destination",
+"he": "יעד",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b043",
+"en": "reduce",
+"he": "להפחית",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b044",
+"en": "congestion",
+"he": "עומס (תנועה)",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b045",
+"en": "fold",
+"he": "לקפל",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b046",
+"en": "ensure",
+"he": "להבטיח",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b047",
+"en": "appeal to",
+"he": "למשוך, לקסום ל",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b048",
+"en": "manufacturer",
+"he": "יצרן",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b049",
+"en": "operate",
+"he": "להפעיל",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b050",
+"en": "license",
+"he": "רישיון",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b051",
+"en": "alternative",
+"he": "חלופה",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b052",
+"en": "obstacle",
+"he": "מכשול",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b053",
+"en": "overcome",
+"he": "להתגבר",
+"ch": "טקסט: Driving to Work by Airplane · חורף 2012"
+},
+{
+"id": "b054",
+"en": "urge",
+"he": "דחף",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b055",
+"en": "attractive",
+"he": "מושך",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b056",
+"en": "practical",
+"he": "מעשי",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b057",
+"en": "prove",
+"he": "להוכיח",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b058",
+"en": "strategy",
+"he": "אסטרטגיה",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b059",
+"en": "the general public",
+"he": "הציבור הרחב",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b060",
+"en": "coin (a term)",
+"he": "לטבוע (מונח)",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b061",
+"en": "trend",
+"he": "מגמה",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b062",
+"en": "industry",
+"he": "תעשייה",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b063",
+"en": "consumer",
+"he": "צרכן",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b064",
+"en": "contributor",
+"he": "תורם",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b065",
+"en": "background",
+"he": "רקע",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b066",
+"en": "suggestion",
+"he": "הצעה",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b067",
+"en": "implement",
+"he": "ליישם",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b068",
+"en": "evaluate",
+"he": "להעריך",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b069",
+"en": "amateur",
+"he": "חובב",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b070",
+"en": "rate",
+"he": "לדרג",
+"ch": "טקסט: The Power of the Crowd · חורף 2013"
+},
+{
+"id": "b071",
+"en": "attend",
+"he": "להשתתף, לנכוח",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b072",
+"en": "sign up",
+"he": "להירשם",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b073",
+"en": "lecture",
+"he": "הרצאה",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b074",
+"en": "participate",
+"he": "להשתתף",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b075",
+"en": "forum",
+"he": "פורום",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b076",
+"en": "prestigious",
+"he": "יוקרתי",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b077",
+"en": "free of charge",
+"he": "בחינם",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b078",
+"en": "requirement",
+"he": "דרישה",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b079",
+"en": "interactive",
+"he": "אינטראקטיבי",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b080",
+"en": "academic degree",
+"he": "תואר אקדמי",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b081",
+"en": "a variety of",
+"he": "מגוון",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b082",
+"en": "access",
+"he": "גישה",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b083",
+"en": "educate",
+"he": "לחנך, ללמד",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b084",
+"en": "artificial intelligence",
+"he": "בינה מלאכותית",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b085",
+"en": "dramatically",
+"he": "באופן דרמטי",
+"ch": "טקסט: University on the Internet · קיץ 2013 מועד ב"
+},
+{
+"id": "b086",
+"en": "numerous",
+"he": "רבים",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b087",
+"en": "take advantage of",
+"he": "לנצל",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b088",
+"en": "consultation",
+"he": "התייעצות",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b089",
+"en": "ailment",
+"he": "מחלה, מיחוש",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b090",
+"en": "insurance",
+"he": "ביטוח",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b091",
+"en": "considerably",
+"he": "במידה ניכרת",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b092",
+"en": "conduct",
+"he": "לנהל, לבצע",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b093",
+"en": "workload",
+"he": "עומס עבודה",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b094",
+"en": "rural",
+"he": "כפרי",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b095",
+"en": "facility",
+"he": "מתקן, מוסד",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b096",
+"en": "resident",
+"he": "תושב",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b097",
+"en": "specialist",
+"he": "מומחה",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b098",
+"en": "accessible",
+"he": "נגיש",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b099",
+"en": "advocate",
+"he": "תומך, מצדד",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b100",
+"en": "expense",
+"he": "הוצאה",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b101",
+"en": "satisfied",
+"he": "מרוצה",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b102",
+"en": "debatable",
+"he": "שנוי במחלוקת",
+"ch": "טקסט: Instant Medical Care · חורף 2016"
+},
+{
+"id": "b103",
+"en": "odor",
+"he": "ריח",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b104",
+"en": "scent",
+"he": "ריח, ניחוח",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b105",
+"en": "synthetic",
+"he": "סינתטי, מלאכותי",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b106",
+"en": "induce",
+"he": "לגרום, לשדל",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b107",
+"en": "retailer",
+"he": "קמעונאי",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b108",
+"en": "relatively",
+"he": "יחסית",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b109",
+"en": "elicit",
+"he": "לעורר, להוציא",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b110",
+"en": "consequently",
+"he": "כתוצאה מכך",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b111",
+"en": "behavior",
+"he": "התנהגות",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b112",
+"en": "stranger",
+"he": "זר",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b113",
+"en": "trigger",
+"he": "לעורר, להפעיל",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b114",
+"en": "merchandise",
+"he": "סחורה",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b115",
+"en": "enhance",
+"he": "לשפר, להגביר",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b116",
+"en": "convey",
+"he": "להעביר, לבטא",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b117",
+"en": "superior",
+"he": "עדיף, איכותי יותר",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b118",
+"en": "quality",
+"he": "איכות",
+"ch": "טקסט: The Smell of a Sale · קיץ 2012 מועד ב"
+},
+{
+"id": "b119",
+"en": "waste",
+"he": "בזבוז; פסולת",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b120",
+"en": "insist",
+"he": "להתעקש",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b121",
+"en": "supply",
+"he": "לספק",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b122",
+"en": "uniformly",
+"he": "באופן אחיד",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b123",
+"en": "crop",
+"he": "יבול",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b124",
+"en": "standard",
+"he": "תקן, רמה",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b125",
+"en": "tremendous",
+"he": "עצום",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b126",
+"en": "natural resources",
+"he": "משאבי טבע",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b127",
+"en": "fertilizer",
+"he": "דשן",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b128",
+"en": "issue",
+"he": "נושא, סוגיה",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b129",
+"en": "comprehensive",
+"he": "מקיף",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b130",
+"en": "quantity",
+"he": "כמות",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b131",
+"en": "shocking",
+"he": "מזעזע",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b132",
+"en": "cultivate",
+"he": "לעבד (אדמה), לגדל",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b133",
+"en": "overlook",
+"he": "להתעלם, לא לשים לב",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b134",
+"en": "impact",
+"he": "השפעה",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+},
+{
+"id": "b135",
+"en": "pollution",
+"he": "זיהום",
+"ch": "טקסט: Food Waste: A Global Problem · קיץ 2014"
+}
+]
+}

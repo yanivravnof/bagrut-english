@@ -565,7 +565,8 @@ const PART={reading:'טקסט',writing:'קטע כתיבה'};
 const exTitle=x=>[(x.kind==='answers'?'פתרונות · ':'')+(SEAS[x.season]||''),x.year||'',x.moed?'מועד '+x.moed:'',x.code?'שאלון '+x.code:'',x.label||''].filter(Boolean).join(' · ')||'בחינה';
 /* answer keys and check results are kept in their own small documents, one per part */
 function saveX(p){ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_x_'+p.id).set({key:p.key||null,check:p.check||null})).catch(()=>{})}
-function saveExams(){ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_exams').set({file:exams.file,pages:exams.pages,items:exams.items.map(({key,check,...r})=>r),sort:exams.sort||'old',show:exams.show||'all',hideDone:!!exams.hideDone,join:exams.join!==false})).catch(()=>{})}
+function saveExams(){if(exams.builtin){const marks={};exams.items.forEach(x=>{if(x.done||x.on===false)marks[x.id]={done:!!x.done,doneAt:x.doneAt||'',on:x.on!==false}});ls.set('vq-marks',marks);ls.set('vq-exview',{sort:exams.sort,show:exams.show,hideDone:!!exams.hideDone,join:exams.join!==false});return}
+  ls.set('vq-exams',exams);if(col)Promise.resolve(col.doc('_exams').set({file:exams.file,pages:exams.pages,items:exams.items.map(({key,check,...r})=>r),sort:exams.sort||'old',show:exams.show||'all',hideDone:!!exams.hideDone,join:exams.join!==false})).catch(()=>{})}
 async function pdflib(){if(window.PDFLib)return window.PDFLib;await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');return window.PDFLib}
 const EXPROMPT=k=>`You see ${k} consecutive page images from a book of Israeli English Bagrut exams (בחינות בגרות באנגלית). Number the images 1 to ${k} in the order given (ignore page numbers printed on the pages).
 For EACH image report which exam it belongs to, read from anything on that page: a cover page, a title, or the running header/footer that most Bagrut pages carry (e.g. "קיץ תשפ"ג, מס' 016582", "Summer 2023", "Module E", "שאלון").
@@ -707,7 +708,8 @@ function renderExams(){const el=$('#exList');if(!el)return;
   const flat=entries.flatMap(e=>e.parts);
   const hasAns=flat.some(x=>x.kind==='answers');
   const TAGR='<span class="ans-tag" style="background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)">',TAGW='<span class="ans-tag" style="background:color-mix(in srgb,#9b4dca 16%,transparent);color:light-dark(#7a2fa8,#d9a8ff)">';
-  el.innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:18px">${esc(exams.file)}</b>
+  const up=document.querySelector('#vExams .ex-up');if(up)up.style.display=exams.builtin?'none':'';
+  el.innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:18px">${esc(exams.builtin?'בחינות בגרות באנגלית · מודול F/G':exams.file)}</b>
     <span class="row"><button class="chip" data-s="old" aria-pressed="${exams.sort==='old'}">מהישנה לחדשה</button><button class="chip" data-s="new" aria-pressed="${exams.sort==='new'}">מהחדשה לישנה</button></span></div>
     <div class="row" style="margin-top:10px"><button class="chip" data-show="all" aria-pressed="${exams.show==='all'}">הכל<small>${all.length}</small></button>
       ${cnt('reading').length?`<button class="chip" data-show="reading" aria-pressed="${exams.show==='reading'}">רק טקסטים<small>${cnt('reading').length}</small></button>`:''}
@@ -718,9 +720,9 @@ function renderExams(){const el=$('#exList');if(!el)return;
       <label class="row" style="gap:6px;font-size:14px;cursor:pointer"><input type="checkbox" id="exHide" ${exams.hideDone?'checked':''}>הסתר מה שעשיתי</label></div>
     <div style="margin-top:12px"><div class="sub" style="display:flex;justify-content:space-between"><span>עשית ${doneN} מתוך ${scope}</span><span>${scope?Math.round(doneN/scope*100):0}%</span></div><div class="pbar" style="margin:6px 0 0"><i style="width:${scope?doneN/scope*100:0}%;background:var(--ok)"></i></div></div>
     ${!entries.length?`<p class="sub" style="margin-top:12px">${exams.hideDone&&scope?'כל הכבוד — עשית את כולם! 🎉':'אין פריטים להצגה.'}</p>`:''}
-    ${exPdf||flat.every(x=>x.asset)?'':`<p class="note" style="margin-top:8px">כדי לצפות ולהוריד, בחר את קובץ הספר למעלה (${esc(exams.file)}). הוא יישמר בדפדפן הזה לפעם הבאה.</p>`}
+    ${exPdf||flat.every(hasFile)?'':`<p class="note" style="margin-top:8px">כדי לצפות ולהוריד, בחר את קובץ הספר למעלה (${esc(exams.file)}). הוא יישמר בדפדפן הזה לפעם הבאה.</p>`}
     ${assetsNS&&exPdf&&flat.some(x=>!x.asset)?`<div style="border:2px solid var(--hl);border-radius:14px;padding:12px;margin-top:12px"><b>☁ לשמור את הבחינות בחשבון?</b><p class="sub" style="margin:4px 0 8px">כל בחינה תישמר כקובץ קטן, ותוכל לצפות בה ולהוריד אותה מכל מכשיר — בלי לבחור שוב את הספר.</p><button class="pri" id="exUp">שמור בחשבון</button> <span class="sub" id="exUpMsg"></span></div>`:''}
-    ${flat.length&&flat.every(x=>x.asset)?'<p class="sub" style="margin-top:8px">☁ הבחינות שמורות בחשבון — זמינות מכל מכשיר.</p>':''}
+    ${exams.builtin?`<p class="sub" style="margin-top:8px">מקור: בחינות בגרות באנגלית של משרד החינוך. הסימונים שלך נשמרים במכשיר הזה.</p>`:''}
     <ul class="exl">${entries.map((e,i)=>{const x=e.parts[0],grp=e.parts.length>1,dn=eDone(e),on=e.parts.every(p=>p.on);
       const same=flat.filter(y=>y!==x&&y.part==='reading'&&sameExam(x,y));const ti=same.length?' '+(flat.filter(y=>y.part==='reading'&&sameExam(x,y)).indexOf(x)+1):'';
       const tag=grp?`<span class="ans-tag" style="background:color-mix(in srgb,var(--hl) 35%,transparent);color:light-dark(#6b5200,var(--hl))">בגרות מלאה</span> ${e.parts.map(p=>p.part==='reading'?TAGR+'טקסט</span>':TAGW+'קטע כתיבה</span>').join(' + ')}`
@@ -728,9 +730,9 @@ function renderExams(){const el=$('#exList');if(!el)return;
       const nP=e.parts.reduce((s,p)=>s+p.to-p.from+1,0);
       const title=grp?exTitle({...x,part:'',kind:'exam'}):(x.custom||exTitle(x));
       return `<li data-e="${i}" style="${dn?'opacity:.75':''}"><input type="checkbox" ${on?'checked':''} aria-label="לבחור להורדה"><div>${tag||dn?`<div>${tag}${dn?' <span class="ans-tag">✓ עשיתי</span>':''}</div>`:''}<div class="t"><span style="${dn?'text-decoration:line-through;text-decoration-color:var(--ok)':''}">${esc(title)}</span></div><div class="p">עמודים ${e.parts.map(p=>p.from+'–'+p.to).join(' + ')} · ${nP} עמ'</div></div>
-      <div class="a"><button class="chip" data-a="dn" aria-pressed="${dn}" style="${dn?'border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)':''}">${dn?'✓ עשיתי':'סמן שעשיתי'}</button>${grp?'':'<button class="chip" data-a="ed" aria-label="ערוך">✎</button>'}<button class="chip" data-a="vw">👁 צפה</button><button class="pri" data-a="dl">⬇ PDF</button>${sampler&&x.kind!=='answers'?`<button class="chip" data-a="ck" style="border-color:var(--blue);color:var(--blue)">📝 בדוק לי${e.parts.some(p=>p.check)?' ✓':''}</button>`:''}</div></li>`}).join('')}</ul>
+      <div class="a"><button class="chip" data-a="dn" aria-pressed="${dn}" style="${dn?'border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)':''}">${dn?'✓ עשיתי':'סמן שעשיתי'}</button>${grp||exams.builtin?'':'<button class="chip" data-a="ed" aria-label="ערוך">✎</button>'}<button class="chip" data-a="vw">👁 צפה</button><button class="pri" data-a="dl">⬇ PDF</button>${sampler&&x.kind!=='answers'?`<button class="chip" data-a="ck" style="border-color:var(--blue);color:var(--blue)">📝 בדוק לי${e.parts.some(p=>p.check)?' ✓':''}</button>`:''}</div></li>`}).join('')}</ul>
     <div class="row" style="margin-top:14px"><button class="pri" id="exAll" style="min-height:52px">⬇ הורד את המסומנות כקובץ אחד, לפי הסדר</button>
-      ${hasAns?'<button class="chip" id="exNoAns">בטל סימון פתרונות</button>':''}<button class="chip" id="exAdd">+ הוסף בחינה ידנית</button><button class="chip" id="exDel" style="color:var(--red)">🗑 מחק את הסריקה</button></div>
+      ${hasAns?'<button class="chip" id="exNoAns">בטל סימון פתרונות</button>':''}${exams.builtin?'':'<button class="chip" id="exAdd">+ הוסף בחינה ידנית</button><button class="chip" id="exDel" style="color:var(--red)">🗑 מחק את הסריקה</button>'}</div>
     <p class="sub" id="exMsg" style="margin-top:8px">אחרי ההורדה פותחים את הקובץ ומדפיסים כרגיל.</p>`;
   if($('#exJoin'))$('#exJoin').onchange=ev=>{exams.join=ev.target.checked;saveExams();renderExams()};
   const its=flat;
@@ -744,7 +746,7 @@ function renderExams(){const el=$('#exList');if(!el)return;
     const ck=li.querySelector('[data-a=ck]');if(ck)ck.onclick=()=>needBook(ps,()=>openCheck(ps));
     li.querySelector('[data-a=dn]').onclick=()=>{const v=!ps.every(p=>p.done);ps.forEach(p=>{p.done=v;if(v)p.doneAt=today();else delete p.doneAt});saveExams();renderExams();if(v)toast('כל הכבוד! סומן שעשית',false)};
     li.querySelector('[data-a=dl]').onclick=()=>needBook(ps,()=>exDownload(ps,fname));
-    if(!grp)li.querySelector('[data-a=ed]').onclick=()=>{if(li.querySelector('.ed'))return;const d=document.createElement('div');d.className='ed';
+    if(!grp&&!exams.builtin)li.querySelector('[data-a=ed]').onclick=()=>{if(li.querySelector('.ed'))return;const d=document.createElement('div');d.className='ed';
       d.innerHTML=`<input type="text" placeholder="שם" aria-label="שם"><select aria-label="סוג"><option value="">בחינה שלמה</option><option value="reading">טקסט</option><option value="writing">קטע כתיבה</option><option value="answers">פתרונות</option></select><input type="number" min="1" max="${exams.pages}" aria-label="מעמוד"><input type="number" min="1" max="${exams.pages}" aria-label="עד עמוד"><span class="row" style="flex-wrap:nowrap"><button class="pri">שמור</button><button class="chip">מחק</button></span>`;
       const [nm,fr,to]=d.querySelectorAll('input');const ty=d.querySelector('select');ty.value=x.kind==='answers'?'answers':x.part||'';nm.value=x.custom||exTitle(x);fr.value=x.from;to.value=x.to;li.appendChild(d);
       const [ok,rm]=d.querySelectorAll('button');
@@ -755,13 +757,13 @@ function renderExams(){const el=$('#exList');if(!el)return;
   if($('#exUp'))$('#exUp').onclick=exUpload;
   $('#exAll').onclick=()=>{const sel=its.filter(x=>x.on);if(!sel.length){$('#exMsg').textContent='לא סומנה אף בחינה.';return}needBook(sel,()=>exDownload(sel,`בגרויות באנגלית - ${sel.length} בחינות.pdf`))};
   if($('#exNoAns'))$('#exNoAns').onclick=()=>{exams.items.forEach(x=>{if(x.kind==='answers')x.on=false});saveExams();renderExams()};
-  $('#exDel').onclick=()=>confirmIn($('#exDel').closest('.row'),`למחוק את סריקת ספר הבגרויות (${exams.items.length} בחינות)${exams.items.some(x=>x.asset)?', כולל הבחינות ששמרת בחשבון':''}? הספר עצמו במכשיר שלך לא יימחק.`,'מחק סריקה',async()=>{
+  if(!exams.builtin)$('#exDel').onclick=()=>confirmIn($('#exDel').closest('.row'),`למחוק את סריקת ספר הבגרויות (${exams.items.length} בחינות)${exams.items.some(x=>x.asset)?', כולל הבחינות ששמרת בחשבון':''}? הספר עצמו במכשיר שלך לא יימחק.`,'מחק סריקה',async()=>{
     const ids=exams.items.map(x=>x.asset).filter(Boolean);if(col)exams.items.forEach(x=>{if(x.key||x.check)Promise.resolve(col.doc('_x_'+x.id).delete()).catch(()=>{})});
     exams={file:'',pages:0,items:[]};exPdf=null;exBytes=null;ls.set('vq-exams',exams);idb.del('book');
     if(col)Promise.resolve(col.doc('_exams').delete()).catch(()=>{});
     if(assetsNS)for(const id of ids){try{await assetsNS.delete(id)}catch(e){}}
     $('#exStat').innerHTML='';renderExams();toast('סריקת הבגרויות נמחקה',false)});
-  $('#exAdd').onclick=()=>{exams.items.push({id:uid(),kind:'exam',year:0,season:'',moed:'',code:'',label:'',custom:'בחינה חדשה',from:1,to:1,on:true});exams._edit=exams.items[exams.items.length-1].id;saveExams();renderExams()};
+  if(!exams.builtin)$('#exAdd').onclick=()=>{exams.items.push({id:uid(),kind:'exam',year:0,season:'',moed:'',code:'',label:'',custom:'בחינה חדשה',from:1,to:1,on:true});exams._edit=exams.items[exams.items.length-1].id;saveExams();renderExams()};
   if(exams._edit){const id=exams._edit;delete exams._edit;const li=[...el.querySelectorAll('.exl li')].find(l=>entries[+l.dataset.e].parts[0].id===id);if(li){li.querySelector('[data-a=ed]').click();li.scrollIntoView({block:'center'})}}
 }
 /* keep each exam as its own small PDF in the account, so any device can open it */
@@ -774,18 +776,20 @@ async function exUpload(){const b=$('#exUp'),m=$('#exUpMsg');if(!assetsNS||!exBy
 /* the book file is needed (unless the exam is saved in the account): ask for it, then carry on */
 let pendingAct=null;
 function needBook(list,act){
-  if(exPdf||list.every(x=>x.asset)){act();return}
+  if(exPdf||list.every(hasFile)){act();return}
   pendingAct=act;toast('בחר את קובץ ספר הבגרויות — ואז הבחינה תיפתח',false);
   const st0=$('#exStat');if(st0)st0.innerHTML='<b style="color:var(--blue)">בחר את קובץ ספר הבגרויות (אותו PDF) כדי לצפות ולהוריד ↑</b>';
   $('#exFile').click();
 }
 /* view an exam inside the app, page by page */
 const assetDocs=new Map();
+const hasFile=x=>!!(x.url||x.asset);
+const fileURL=x=>x.url||('/_blob/'+encodeURIComponent(x.asset));
 async function examDoc(x){
-  if(exPdf){const pages=[];for(let p=x.from;p<=Math.min(x.to,exPdf.numPages);p++)pages.push(p);return {doc:exPdf,pages}}
-  if(!x.asset)return null;
-  let d=assetDocs.get(x.asset);
-  if(!d){const r=await fetch('/_blob/'+encodeURIComponent(x.asset));if(!r.ok)throw new Error('fetch');const buf=await r.arrayBuffer();const lib=await pdfjs();d=await lib.getDocument({data:buf}).promise;assetDocs.set(x.asset,d)}
+  if(exPdf&&!x.url){const pages=[];for(let p=x.from;p<=Math.min(x.to,exPdf.numPages);p++)pages.push(p);return {doc:exPdf,pages}}
+  if(!hasFile(x))return null;
+  let d=assetDocs.get(fileURL(x));
+  if(!d){const r=await fetch(fileURL(x));if(!r.ok)throw new Error('fetch');const buf=await r.arrayBuffer();const lib=await pdfjs();d=await lib.getDocument({data:buf}).promise;assetDocs.set(fileURL(x),d)}
   return {doc:d,pages:[...Array(d.numPages)].map((_,i)=>i+1)}}
 async function exView(arg,gTitle){const list=Array.isArray(arg)?arg:[arg],x=list[0],m=$('#exMsg');const pages=[];
   try{if(!exPdf&&m)m.innerHTML='<span class="spin"></span>טוען את הבחינה...';
@@ -927,12 +931,12 @@ function openCheck(ps){
 }
 async function examBytes(list){const L=await pdflib();const out=await L.PDFDocument.create();let src=null;
   for(const x of list){
-    if(exBytes){src=src||await L.PDFDocument.load(exBytes.slice(0),{ignoreEncryption:true});const idx=[];for(let p=x.from;p<=x.to;p++)if(p<=src.getPageCount())idx.push(p-1);(await out.copyPages(src,idx)).forEach(pg=>out.addPage(pg))}
-    else if(x.asset){const r=await fetch('/_blob/'+encodeURIComponent(x.asset));if(!r.ok)throw new Error('fetch');const one=await L.PDFDocument.load(await r.arrayBuffer(),{ignoreEncryption:true});(await out.copyPages(one,one.getPageIndices())).forEach(pg=>out.addPage(pg))}
+    if(exBytes&&!x.url){src=src||await L.PDFDocument.load(exBytes.slice(0),{ignoreEncryption:true});const idx=[];for(let p=x.from;p<=x.to;p++)if(p<=src.getPageCount())idx.push(p-1);(await out.copyPages(src,idx)).forEach(pg=>out.addPage(pg))}
+    else if(hasFile(x)){const r=await fetch(fileURL(x));if(!r.ok)throw new Error('fetch');const one=await L.PDFDocument.load(await r.arrayBuffer(),{ignoreEncryption:true});(await out.copyPages(one,one.getPageIndices())).forEach(pg=>out.addPage(pg))}
     else throw {code:'nofile'}}
   return out.save()}
 async function exDownload(list,name){const m=$('#exMsg');
-  if(!exBytes&&list.some(x=>!x.asset)){m.textContent='בחר שוב את קובץ הספר למעלה.';return}
+  if(!exBytes&&list.some(x=>!hasFile(x))){m.textContent='בחר שוב את קובץ הספר למעלה.';return}
   if(!dl){m.textContent='הורדת קבצים לא זמינה כאן.';return}
   m.innerHTML='<span class="spin"></span>מכין את הקובץ...';
   try{const bytes=await examBytes(list);
@@ -1121,6 +1125,18 @@ document.addEventListener('keydown',e=>{
   if(!q.answered&&q.opts&&/^[1-4]$/.test(e.key)&&document.activeElement.tagName!=='INPUT')choose(+e.key-1);
 });
 
+/* ---------- content that comes with the site (data/ folder) ---------- */
+(async()=>{
+  try{const r=await fetch('data/exams.json',{cache:'no-cache'});if(r.ok){const d=await r.json();if(Array.isArray(d.items)&&d.items.length){
+    const marks=ls.get('vq-marks',{}),vw=ls.get('vq-exview',{});
+    exams={builtin:true,file:'',pages:0,sort:vw.sort||'old',show:vw.show||'all',hideDone:!!vw.hideDone,join:vw.join!==false,
+      items:d.items.map(x=>({...x,on:marks[x.id]?marks[x.id].on:true,done:!!(marks[x.id]&&marks[x.id].done),doneAt:marks[x.id]?marks[x.id].doneAt:undefined}))};
+    renderExams()}}}catch(e){}
+  try{const r=await fetch('data/words.json',{cache:'no-cache'});if(r.ok){const d=await r.json();const seen=new Set(ls.get('vq-builtin-ids',[]));let n=0;
+    (d.words||[]).forEach(w=>{if(!w||seen.has(w.id)||!w.en||!w.he)return;seen.add(w.id);
+      if(!words.some(x=>x.en.toLowerCase()===String(w.en).toLowerCase()&&(x.ch||'')===(w.ch||''))){words.push({id:w.id,en:String(w.en),he:String(w.he),ch:String(w.ch||''),c:0,w:0,t:Date.now()+n});n++}});
+    ls.set('vq-builtin-ids',[...seen]);if(n){saveLocal();renderList();if(!quiz||quiz.done)renderQuiz()}}}catch(e){}
+})();
 renderList();renderQuiz();
 }
 </script>
