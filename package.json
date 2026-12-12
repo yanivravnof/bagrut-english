@@ -1,11 +1,14 @@
 {
   "name": "bagrut-english",
   "private": true,
-  "description": "Tests for the site in index.html (the site itself needs no build).",
+  "description": "Tests for the site in index.html, and the script that records its tutorial video (the site itself needs no build).",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "tutorial": "node tutorial/record.mjs"
   },
   "devDependencies": {
-    "jsdom": "^24.1.0"
+    "ffmpeg-static": "^5.2.0",
+    "jsdom": "^24.1.0",
+    "playwright": "^1.49.0"
   }
 }

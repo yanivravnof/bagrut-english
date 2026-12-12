@@ -64,7 +64,8 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 <header>
-  <div><h1>מבחן מילים</h1><div id="sv" style="font-size:13px;opacity:.85;margin-top:4px">מתחבר לשמירה...</div></div>
+  <div><h1>מבחן מילים</h1><div id="sv" style="font-size:13px;opacity:.85;margin-top:4px">מתחבר לשמירה...</div>
+    <button id="tourB" type="button" style="margin-top:8px;min-height:36px;padding:0 14px;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)">▶ סרטון הדרכה</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tLearn" aria-selected="false">לימוד</button>
     <button role="tab" id="tQuiz" aria-selected="true">מבחן</button>
@@ -251,6 +252,22 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical}
 </div></section>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="undo">ביטול</button></div>
 </main>
+<style>
+.tour{position:fixed;inset:0;z-index:30;background:rgba(10,15,40,.72);display:grid;place-items:center;padding:12px}
+.tour[hidden]{display:none}
+.tour .box{background:var(--paper);color:var(--ink);border-radius:20px;padding:14px;width:min(440px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.tour h2{margin:0;font-size:20px}
+.tour video{width:100%;max-height:calc(100vh - 170px);border-radius:12px;background:#000;object-fit:contain}
+.tour .row{justify-content:space-between}
+</style>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourH">
+  <div class="box">
+    <h2 id="tourH">ככה משתמשים באתר</h2>
+    <video id="tourV" controls playsinline muted preload="none" src="video/tutorial.mp4"></video>
+    <p class="sub" id="tourMsg" hidden>הסרטון לא נטען כרגע. נסה שוב מאוחר יותר.</p>
+    <div class="row"><button class="pri" id="tourSkip" type="button">דלג</button><button class="chip" id="tourOff" type="button">אל תציג שוב</button></div>
+  </div>
+</div>
 
 <script>
 {
@@ -1419,6 +1436,24 @@ async function readShared(){const m=location.hash.match(/^#w=([zj][A-Za-z0-9_-]+
 window.addEventListener('hashchange',readShared);
 
 renderList();renderQuiz();readShared();
+
+
+/* ---------- tutorial video ----------
+   opens by itself for someone who has no words yet, until they choose "אל תציג שוב";
+   "דלג" closes it for this visit only. The button at the top opens it any time. */
+{const box=$('#tour'),v=$('#tourV');let back=null;
+  const open=()=>{back=document.activeElement;box.hidden=false;$('#tourMsg').hidden=true;v.hidden=false;
+    try{const p=v.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}$('#tourSkip').focus()};
+  const close=()=>{v.pause();box.hidden=true;if(back&&back.focus)back.focus()};
+  v.onerror=()=>{v.hidden=true;$('#tourMsg').hidden=false};
+  $('#tourB').onclick=open;
+  $('#tourSkip').onclick=()=>{try{sessionStorage.setItem('vq-tour-skip','1')}catch(e){}close()};
+  $('#tourOff').onclick=()=>{ls.set('vq-tour-off',true);close()};
+  box.onclick=e=>{if(e.target===box)$('#tourSkip').click()};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden)$('#tourSkip').click()});
+  let skip=false;try{skip=!!sessionStorage.getItem('vq-tour-skip')}catch(e){}
+  /* not over a shared word list that is being opened (#w=...) */
+  if(!words.length&&!ls.get('vq-tour-off',false)&&!skip&&!/^#w=/.test(location.hash))setTimeout(open,600)}
 }
 </script>
 </body>
