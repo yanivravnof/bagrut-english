@@ -252,7 +252,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
 const NOCH='ללא פרק';
 const KEY='vq-words',SET='vq-settings';
-const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(diag.ls&&!ls.warned){ls.warned=1;setTimeout(()=>toast('⚠ אין מקום לשמור עוד במכשיר — שמור את המילים לקובץ בלשונית "המילים שלי"',false))}}}};
 const diag={ls:false,claude:false,db:'?',user:'?',err:''};
 try{localStorage.setItem('vq-t','1');diag.ls=localStorage.getItem('vq-t')==='1';localStorage.removeItem('vq-t')}catch(e){}
 let words=ls.get(KEY,[]);
@@ -381,8 +381,8 @@ function addWord(en,he,ch){
   const w={id:uid(),en,he,ch,c:0,w:0,t:Date.now()+words.length*1e-3};words.push(w);put(w);return true;
 }
 $('#addF').onsubmit=e=>{e.preventDefault();const ch=$('#aCh').value.trim();ls.set('vq-lastch',ch);
-  if(editId){const w=words.find(x=>x.id===editId);editId=null;$('#addB').textContent='הוסף';
-    if(w){w.en=$('#aEn').value.trim()||w.en;w.he=$('#aHe').value.trim()||w.he;w.ch=ch===NOCH?'':ch;put(w);$('#addMsg').textContent='נשמר.'}}
+  const ew=editId&&words.find(x=>x.id===editId);if(editId){editId=null;$('#addB').textContent='הוסף'}
+  if(ew){const w=ew;w.en=$('#aEn').value.trim()||w.en;w.he=$('#aHe').value.trim()||w.he;w.ch=ch===NOCH?'':ch;put(w);$('#addMsg').textContent='נשמר.'}
   else{const r=addWord($('#aEn').value,$('#aHe').value,ch);$('#addMsg').textContent=r==='upd'?'המילה כבר הייתה בפרק — עדכנתי את התרגום.':r==='same'?'המילה כבר קיימת בפרק הזה.':'נוסף! אפשר להמשיך להוסיף.'}
   $('#aEn').value='';$('#aHe').value='';$('#aEn').focus();renderList()};
 $('#bulkB').onclick=()=>{let n=0,ch=$('#aCh').value.trim();$('#bulk').value.split('\n').forEach(l=>{
@@ -728,7 +728,7 @@ Fields per image:
 - in_exam: true if this page is part of a Bagrut exam paper or its answer key (exam header, exam reading text, exam questions, writing task); false for any other book content (vocabulary units, word lists and word exercises, practice activities, table of contents, intro, blank pages)
 - start: true if this page is the FIRST page of a new exam paper (its cover or opening page with the exam title/instructions); false for inner pages
 - answers: true if the page is part of an answer key / solutions section
-- year: Gregorian year, or 0 if not visible. Hebrew years: תשע"ו=2016, תשע"ז=2017, תשע"ח=2018, תשע"ט=2019, תש"ף=2020, תשפ"א=2021, תשפ"ב=2022, תשפ"ג=2023, תשפ"ד=2024, תשפ"ה=2025, תשפ"ו=2026
+- year: Gregorian year, or 0 if not visible. Hebrew years: תשע"ו=2016, תשע"ז=2017, תשע"ח=2018, תשע"ט=2019, תש"ף=2020, תשפ"א=2021, תשפ"ב=2022, תשפ"ג=2023, תשפ"ד=2024, תשפ"ה=2025, תשפ"ו=2026, תשפ"ז=2027, תשפ"ח=2028
 - season: "winter", "spring", "summer", "special" or "" if not visible
 - moed: "א", "ב" or ""
 - code: questionnaire number digits (e.g. "016582") or ""
@@ -1097,7 +1097,9 @@ async function exDownload(list,name){const m=$('#exMsg');
 
 /* ---------- quiz ---------- */
 const norm=s=>s.toLowerCase().replace(/[֑-ׇ]/g,'').replace(/[.,!?;:'"()\-]/g,' ').replace(/\s+/g,' ').trim();
-const alts=s=>s.split(/[,\/;]|\s+או\s+/).map(norm).filter(Boolean);
+/* every accepted answer: each meaning split by , / ; or "או", with and without a note in brackets, e.g. "לשאול (חפץ)" also accepts "לשאול" */
+const alts=s=>[...new Set([s,s.replace(/\(.*?\)|\[.*?\]/g,' ')].flatMap(x=>x.split(/[,\/;]|\s+או\s+/)).map(norm).filter(Boolean))];
+const bare=x=>x.replace(/^(to|a|an|the) /,'');
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1168,8 +1170,7 @@ function typed(v){
   const target=q.dir==='en2he'?q.w.he:q.w.en,a=norm(v),list=alts(target);
   let right=list.includes(a),note='';
   if(!right&&a.length>3&&list.some(t=>lev(a,t)<=1)){right=true;note=' כמעט מושלם — שים לב לאיות.'}
-  if(!right&&q.dir==='he2en'&&list.some(t=>t.replace(/^to /,'')===a.replace(/^to /,'')))right=true;
-  if(!right&&q.dir==='en2he'&&list.some(t=>norm(t.replace(/\(.*?\)/g,''))===a))right=true;
+  if(!right&&q.dir==='he2en'&&list.some(t=>bare(t)===bare(a)))right=true;
   $('#ans').disabled=true;
   finish(right,note,target);
 }
