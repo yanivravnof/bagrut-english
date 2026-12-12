@@ -289,3 +289,49 @@ test('any AI, reading: solve first, then mark each question, score out of 60; if
   for(const re of[/Before you look at my answers, solve every question yourself/,/official answer key/,/partly correct/,/the lines in the text/,/out of 60/,/simple Hebrew/,/photos of the exam pages/])assert.match(ta.value,re);
   assert.ok(a.$('#anyDl'));
 });
+
+/* ---------- deleting saved checks in "בדוק אותי" ---------- */
+const FREE_W={date:'2026-12-01',text:'I think sport is good.',words:5,range:[120,140],lt:[],self:{},score:30,max:40};
+const AI_W={date:'2026-12-02',score:31,max:40,words:130,criteria:[],good:[],mistakes:[],tips:[],better:''};
+const KEY_W={task:'Write about skills.',words:'120-140'};
+const SCORE_R={date:'2026-12-03',score:48,max:60};
+const exWith=()=>({file:'b.pdf',pages:7,items:[{...EXAMS.items[0],free:SCORE_R},{...EXAMS.items[1],free:FREE_W,check:AI_W,key:KEY_W,done:true},{id:'a1',kind:'answers',year:2012,season:'חורף',moed:'א',code:'016108',label:'',part:'reading',from:6,to:7,on:false}]});
+const st=a=>JSON.parse(a.w.localStorage.getItem('vq-exams'));
+async function openCk(storage,part){const a=await open({storage,before:w=>{w.confirm=()=>{throw new Error('browser confirm used')}}});a.$('#tExams').click();a.$('.exl li [data-a="ck"]').click();
+  const b=[...a.w.document.querySelectorAll('.chk [data-pp]')].find(x=>x.textContent.includes(part==='writing'?'כתיבה':'טקסט'));if(b)b.click();return a}
+test('delete a check: asked inside the window, gone after yes, kept after no; "done" and the answer key stay',async()=>{
+  const a=await openCk({'vq-exams':exWith(),'vq-words':[{id:'x',en:'cat',he:'חתול',ch:'',c:0,w:0,t:1}]},'writing');
+  a.$('.chk [data-del="check"]').click();assert.match(a.$('.chk .confirm').textContent,/למחוק את תוצאת הבדיקה הזו\?/);
+  a.$('#ckNo').click();assert.equal(a.$('.chk .confirm'),null);assert.ok(st(a).items[1].check,'"no" keeps it');
+  a.$('.chk [data-del="check"]').click();a.$('#ckYes').click();
+  let w=st(a).items[1];assert.equal(w.check,undefined);assert.ok(w.free,'only that check');assert.ok(w.key,'the answer key is kept');assert.equal(w.done,true,'"done" is not touched');
+  assert.equal(a.$('.chk [data-del="check"]'),null);assert.match(a.$('#toast').textContent,/נמחקה/);
+  a.$('#undo').click();assert.deepEqual(st(a).items[1].check,AI_W,'ביטול brings it back');assert.ok(a.$('.chk [data-del="check"]'));
+  a.$('.chk [data-del="check"]').click();a.$('#ckYes').click();a.$('.chk [data-del="free"]').click();a.$('#ckYes').click();
+  const b=await openCk({'vq-exams':st(a)},'writing');assert.equal(b.$('.chk [data-del]')?.dataset.del,undefined,'still gone after a refresh');
+  assert.match(b.$('.exl li [data-a="ck"]').textContent,/✓/,'the reading text still has a saved score');
+  assert.deepEqual(a.errors,[]);
+});
+test('delete all checks of the exam, the manual score too; the ✓ in the list goes; the answer key only from advanced options',async()=>{
+  const a=await openCk({'vq-exams':exWith()},'writing');assert.match(a.$('.exl li [data-a="ck"]').textContent,/✓/);
+  assert.match(a.$('.chk').textContent,/מחק את כל הבדיקות של הבחינה הזו/);a.$('#ckDelAll').click();assert.match(a.$('.chk .confirm').textContent,/כל הבדיקות/);a.$('#ckYes').click();
+  const s=st(a);assert.ok(s.items.every(x=>!x.free&&!x.check));assert.deepEqual(s.items[1].key,KEY_W);assert.equal(s.items[1].done,true);
+  assert.doesNotMatch(a.$('.exl li [data-a="ck"]').textContent,/✓/,'no checks left: no ✓');
+  assert.match(a.$('.chk details.adv summary').textContent,/אפשרויות מתקדמות/);a.$('#ckDelKey').click();a.$('#ckYes').click();assert.equal(st(a).items[1].key,undefined);
+  a.$('#undo').click();assert.deepEqual(st(a).items[1].key,KEY_W);
+});
+test('the score written by hand for a reading text can be deleted from its own screen',async()=>{
+  const a=await openCk({'vq-exams':exWith()},'reading');assert.match(a.$('.chk').textContent,/ציון שרשמת/);
+  a.$('#lastFree').click();a.$('#frDel').click();a.$('#ckYes').click();assert.equal(st(a).items[0].free,undefined);
+});
+test('backup: a deleted check is not in the file, and restoring brings saved checks back to the same exam',async()=>{
+  const words=[{id:'x',en:'cat',he:'חתול',ch:'',c:0,w:0,t:1}];
+  const a=await openCk({'vq-exams':exWith(),'vq-words':words},'writing');a.$('.chk [data-del="check"]').click();a.$('#ckYes').click();a.$('#ckx').click();
+  a.$('#tWords').click();a.$('#sav').click();await wait(50);const saved=JSON.parse(await a.downloads[0].text());
+  const w=saved.checks.find(c=>c.part==='writing');assert.equal(w.check,undefined);assert.deepEqual(w.free,FREE_W);assert.deepEqual(w.key,KEY_W);
+  const bare={...exWith(),items:exWith().items.map(({free,check,key,...x})=>({...x,id:x.id+'b'}))};
+  const b=await open({storage:{'vq-exams':bare}});b.$('#tWords').click();
+  const f=new b.w.File([JSON.stringify(saved)],'b.json',{type:'application/json'});
+  Object.defineProperty(b.$('#rst'),'files',{value:[f]});b.$('#rst').dispatchEvent(new b.w.Event('change'));await wait(50);
+  const r=st(b).items;assert.deepEqual(r[1].free,FREE_W);assert.equal(r[1].check,undefined);assert.deepEqual(r[0].free,SCORE_R);
+});

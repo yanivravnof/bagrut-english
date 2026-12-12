@@ -196,6 +196,8 @@ main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
 .chk{position:fixed;inset:0;z-index:21;background:rgba(10,15,40,.55);display:grid;place-items:center;padding:12px}
 .chk .box{background:var(--paper);color:var(--ink);border-radius:20px;width:min(720px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:18px 18px 22px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
 .chk h2{font-size:22px;line-height:1.15;margin:0 0 4px}
+.confirm{border:2px solid var(--red);border-radius:12px;padding:10px 12px;margin-top:8px;background:color-mix(in srgb,var(--red) 8%,transparent)}
+.adv summary{cursor:pointer;color:var(--soft);font-weight:500;min-height:40px;display:flex;align-items:center}
 .isteps{list-style:none;counter-reset:s;padding:0;margin:12px 0;display:grid;gap:12px}
 .isteps>li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
 .isteps>li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center}
@@ -271,7 +273,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical}
 .m i{display:block;height:100%}
 .acts{display:flex;gap:2px}
 .acts button{background:transparent;padding:0 10px;color:var(--soft)}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#152046;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:9;max-width:92vw}
+.toast{position:fixed;bottom:18px;z-index:30!important;left:50%;transform:translateX(-50%);background:#152046;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:9;max-width:92vw}
 .toast button{background:var(--hl);color:#152046;min-height:36px}
 </style>
 <section id="vWords" class="sheet"><div class="in">
@@ -475,12 +477,20 @@ const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Bl
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 async function saveFile(){
   if(!words.length){$('#bakMsg').textContent='אין עדיין מילים לשמור.';return}
-  const data=JSON.stringify({app:'vocab-quiz',v:1,saved:today(),prog:{days:ls.get('vq-days',[]),points:ls.get('vq-points',0),best:ls.get('vq-best',{})},words:words.map(w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0};if(w.l!=null)r.l=w.l;if(w.b!=null)r.b=w.b;if(w.d!=null)r.d=w.d;return r})});
+  const data=JSON.stringify({app:'vocab-quiz',v:1,saved:today(),prog:{days:ls.get('vq-days',[]),points:ls.get('vq-points',0),best:ls.get('vq-best',{})},checks:checksOut(),words:words.map(w=>{const r={en:w.en,he:w.he,ch:w.ch||'',c:w.c||0,w:w.w||0};if(w.l!=null)r.l=w.l;if(w.b!=null)r.b=w.b;if(w.d!=null)r.d=w.d;return r})});
   if(!dl){$('#bakMsg').textContent='שמירה לקובץ לא זמינה כאן — השתמש ב"העתק כטקסט".';return}
   try{await dl.save({filename:`vocab-book-${today()}.json`,data});ls.set('vq-saved',words.length);ls.set('vq-saved-at',Date.now());$('#bakMsg').textContent=`נשמרו ${words.length} מילים לקובץ. שמור אותו במקום שתמצא אחר כך (למשל Drive או הקבצים בטלפון).`}
   catch(e){$('#bakMsg').textContent='השמירה בוטלה או נכשלה. אפשר לנסות שוב, או להשתמש ב"העתק כטקסט".'}
 }
 $('#sav').onclick=saveFile;
+/* "בדוק אותי" results travel in the backup too: only what is saved now, so a deleted check is not in the file.
+   They are matched to the exams of the book scanned in this browser by name and part. */
+function checksOut(){return exams.items.filter(x=>x.free||x.check||x.key).map(x=>{const r={part:x.part||'',kind:x.kind||'',year:x.year||0,season:x.season||'',moed:x.moed||'',code:x.code||'',from:x.from,to:x.to};
+  ['custom','free','check','key'].forEach(k=>{if(x[k])r[k]=x[k]});return r})}
+function checksIn(list){let n=0;list.forEach(c=>{if(!c||typeof c!=='object')return;
+  const it=exams.items.find(x=>(x.part||'')===c.part&&(x.kind||'')===c.kind&&(c.year?sameBagrut(x,c):x.from===c.from&&x.to===c.to));
+  if(!it)return;['free','check','key'].forEach(k=>{if(c[k]&&typeof c[k]==='object')it[k]=c[k]});saveX(it);n++});
+  if(n)renderExams();return n}
 /* restoring a backup adds its study days, keeps the higher points and the better personal bests */
 function mergeProg(g){
   if(Array.isArray(g.days)){const d=[...new Set(ls.get('vq-days',[]).concat(g.days.filter(Number.isFinite)))].sort((a,b)=>a-b);ls.set('vq-days',d.slice(-400))}
@@ -496,6 +506,7 @@ $('#rst').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   else{let ch='';txt.split('\n').forEach(l=>{const h=l.match(/^\s*#\s*(.+)$/);if(h){ch=h[1].trim();return}
       const m=l.match(/^\s*(.+?)\s*(?:\t|=|:|\s[-–—]\s|[-–—])\s*(.+)$/);if(m&&addWord(m[1],m[2],ch)===true)n++})}
   if(j&&j.prog&&typeof j.prog==='object')mergeProg(j.prog);
+  if(j&&Array.isArray(j.checks))checksIn(j.checks);
   if(n)ls.set('vq-saved-at',Date.now()+1);$('#bakMsg').textContent=n?`שוחזרו ${n} מילים מהקובץ.`:'לא נמצאו מילים חדשות בקובץ (אולי הן כבר כאן).';renderList();renderQuiz()};
 $('#bak').onclick=async()=>{const txt=chapters().map(([c])=>(c===NOCH?'':'# '+c+'\n')+words.filter(w=>chOf(w)===c).map(w=>w.en+' - '+w.he).join('\n')).join('\n\n');
   try{await navigator.clipboard.writeText(txt);$('#bakMsg').textContent=`הועתקו ${words.length} מילים. הדבק אותן בהערה בטלפון או במייל לעצמך.`}
@@ -558,8 +569,9 @@ function confirmIn(host,text,yes,onYes){const old=host.querySelector('.cfm');if(
   d.innerHTML='<b></b><div class="row" style="margin-top:8px"><button class="pri" style="background:var(--red);color:#fff"></button><button class="chip">ביטול</button></div>';
   d.querySelector('b').textContent=text;const [y,n]=d.querySelectorAll('button');y.textContent=yes;
   y.onclick=()=>{d.remove();onYes()};n.onclick=()=>d.remove();host.appendChild(d);y.focus()}
-function toast(m,undo){$('#tMsg').textContent=m;$('#undo').style.display=undo?'':'none';$('#toast').style.display='flex';clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').style.display='none',5000)}
-$('#undo').onclick=()=>{if(lastDel&&lastDel.many){lastDel.many.forEach(w=>{words.push(w);put(w)});words.sort((a,b)=>(a.t||0)-(b.t||0));saveLocal();lastDel=null;renderList();if(!quiz||quiz.done)renderQuiz()}else if(lastDel){words.splice(lastDel.i,0,lastDel.w);put(lastDel.w);lastDel=null;renderList()}$('#toast').style.display='none'};
+let toastUndo=null;
+function toast(m,undo){toastUndo=typeof undo==='function'?undo:null;$('#tMsg').textContent=m;$('#undo').style.display=undo?'':'none';$('#toast').style.display='flex';clearTimeout(tTimer);tTimer=setTimeout(()=>{$('#toast').style.display='none';toastUndo=null},toastUndo?8000:5000)}
+$('#undo').onclick=()=>{if(toastUndo){const f=toastUndo;toastUndo=null;$('#toast').style.display='none';f();return}if(lastDel&&lastDel.many){lastDel.many.forEach(w=>{words.push(w);put(w)});words.sort((a,b)=>(a.t||0)-(b.t||0));saveLocal();lastDel=null;renderList();if(!quiz||quiz.done)renderQuiz()}else if(lastDel){words.splice(lastDel.i,0,lastDel.w);put(lastDel.w);lastDel=null;renderList()}$('#toast').style.display='none'};
 
 /* ---------- book / photo import ---------- */
 const rev=$('#rev');let found=[],ctrl=null,pdfDoc=null;
@@ -1327,14 +1339,33 @@ function openCheck(ps){
       <button class="opt" id="goAI" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;padding:12px 14px;min-height:0"><b>🤖 בדיקה מלאה עם AI</b><span class="sub" style="display:block;margin-top:4px">${isW()?'ציון משוער לפי המחוון, טעויות עם תיקון והסבר, וטיפים.':'ציון ופירוט לכל שאלה: נכון או לא, התשובה הנכונה, השורות בטקסט והסבר.'} ${sampler?'דרך Claude.':'עם מפתח API אישי שלך ב-Anthropic (בתשלום ל-Anthropic).'}</span></button></div>
       <button class="opt" id="goAny" style="display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:start;padding:12px 14px;min-height:0"><b>💬 בדיקה חינמית בכל AI (ChatGPT, Gemini, Claude)</b><span class="sub" style="display:block;margin-top:4px">מעתיקים בקשה מוכנה, מדביקים בצ'אט AI שיש לכם, ומצרפים צילום של ${isW()?'מה שכתבתם':'התשובות שלכם'}. בלי מפתח ובלי תשלום.</span></button>
       ${f||c?`<b style="display:block;margin-top:16px">הבדיקות האחרונות</b><ul class="qs">
-        ${f?`<li><div class="qh"><span>🆓 חינמית · ${esc(f.date||'')}</span><span>${f.score!=null?fmtScore(f.score,f.max||40):''}</span></div><div class="sub">${isW()?`${f.words} מילים · ${f.lt?f.lt.length+' הערות דקדוק ואיות':'בלי בדיקת דקדוק'}`:'בדיקה מול הפתרונות'}</div><button class="chip" id="lastFree" style="margin-top:6px">הצג</button></li>`:''}
-        ${c?`<li><div class="qh"><span>🤖 AI · ${esc(c.date||'')}</span><span>${fmtScore(+c.score||0,+c.max||0)}</span></div><button class="chip" id="lastAI" style="margin-top:6px">הצג</button></li>`:''}</ul>`:''}`;
+        ${f?`<li><div class="qh"><span>${isW()?'🆓 חינמית':'✏️ ציון שרשמת'} · ${esc(f.date||'')}</span><span>${f.score!=null?fmtScore(f.score,f.max||40):''}</span></div><div class="sub">${isW()?`${f.words} מילים · ${f.lt?f.lt.length+' הערות דקדוק ואיות':'בלי בדיקת דקדוק'}`:'בדיקה מול הפתרונות'}</div><div class="row" style="margin-top:6px"><button class="chip" id="lastFree">הצג</button><button class="chip" data-del="free" style="color:var(--red)">🗑 מחק בדיקה</button></div><div class="delq" data-q="free"></div></li>`:''}
+        ${c?`<li><div class="qh"><span>🤖 AI · ${esc(c.date||'')}</span><span>${fmtScore(+c.score||0,+c.max||0)}</span></div><div class="row" style="margin-top:6px"><button class="chip" id="lastAI">הצג</button><button class="chip" data-del="check" style="color:var(--red)">🗑 מחק בדיקה</button></div><div class="delq" data-q="check"></div></li>`:''}</ul>`:''}
+      ${nSaved()>1?`<button class="chip" id="ckDelAll" style="color:var(--red);margin-top:4px">🗑 מחק את כל הבדיקות של הבחינה הזו</button><div class="delq" data-q="all"></div>`:''}
+      ${cur.key?`<details class="adv" style="margin-top:14px"><summary>אפשרויות מתקדמות</summary><p class="sub" style="margin:6px 0">מפתח התשובות שה-AI בנה מעמודי הבחינה נשמר, כדי שלא תשלמו עליו שוב בבדיקה הבאה. מחיקת בדיקה לא מוחקת אותו. אם נראה לכם שהוא שגוי, אפשר למחוק אותו, וה-AI יבנה אותו מחדש בבדיקה המלאה הבאה.</p><button class="chip" id="ckDelKey" style="color:var(--red)">🗑 מחק גם את מפתח התשובות השמור</button><div class="delq" data-q="key"></div></details>`:''}`;
     bindHead();
     box.querySelector('#goFree').onclick=()=>isW()?freeWriting():freeReading();
     box.querySelector('#goAI').onclick=()=>aiStart();
     box.querySelector('#goAny').onclick=()=>anyAI();
     const lf=box.querySelector('#lastFree');if(lf)lf.onclick=()=>isW()?freeWritingResult(cur.free):freeReading();
-    const la=box.querySelector('#lastAI');if(la)la.onclick=()=>showResult(cur.check)}
+    const la=box.querySelector('#lastAI');if(la)la.onclick=()=>showResult(cur.check);
+    box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>askDel(b.dataset.del));
+    const da=box.querySelector('#ckDelAll');if(da)da.onclick=()=>askDel('all');
+    const dk=box.querySelector('#ckDelKey');if(dk)dk.onclick=()=>askDel('key')}
+  /* ---- deleting saved checks: asked inside the window, with "ביטול" for a few seconds after ---- */
+  const nSaved=()=>parts.reduce((n,p)=>n+(p.free?1:0)+(p.check?1:0),0);
+  const DELQ={free:'למחוק את תוצאת הבדיקה הזו?',check:'למחוק את תוצאת הבדיקה הזו?',all:'למחוק את כל הבדיקות של הבחינה הזו?',key:'למחוק את מפתח התשובות השמור? בבדיקה המלאה הבאה ה-AI יקרא שוב את עמודי הבחינה.'};
+  function askDel(kind){if(busy)return;box.querySelectorAll('.delq').forEach(d=>d.innerHTML='');
+    const q=box.querySelector(`.delq[data-q="${kind}"]`);if(!q)return;
+    q.innerHTML=`<div class="confirm" role="alertdialog" aria-label="${DELQ[kind]}"><b>${DELQ[kind]}</b><div class="row" style="margin-top:8px"><button class="chip" id="ckYes" style="background:var(--red);border-color:var(--red);color:#fff">כן, מחק</button><button class="chip" id="ckNo">לא</button></div></div>`;
+    q.querySelector('#ckNo').onclick=()=>{q.innerHTML=''};q.querySelector('#ckYes').onclick=()=>doDel(kind);q.querySelector('#ckYes').focus()}
+  function doDel(kind){
+    const which=kind==='all'?parts:[cur],snap=which.map(p=>({p,free:p.free,check:p.check,key:p.key}));
+    which.forEach(p=>{if(kind==='key')delete p.key;else{if(kind!=='check')delete p.free;if(kind!=='free')delete p.check;if(kind==='check'||kind==='all')draft=null}saveX(p)});
+    renderExams();home();
+    toast(kind==='all'?'כל הבדיקות של הבחינה נמחקו':kind==='key'?'מפתח התשובות נמחק':'הבדיקה נמחקה',()=>{
+      snap.forEach(({p,free,check,key})=>{['free','check','key'].forEach(k=>{const v={free,check,key}[k];if(v!=null)p[k]=v});saveX(p)});
+      renderExams();if(box.isConnected)home();toast('הבדיקה שוחזרה')})}
 
   /* ---- free check in any AI chat: a ready prompt to copy, the student attaches photos there ---- */
   async function anyAI(){
@@ -1415,13 +1446,13 @@ function openCheck(ps){
       ${SELF.map(c=>`<fieldset style="border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin:0 0 10px"><legend style="font-weight:700;padding:0 6px">${c.name} <span class="sub">(עד ${c.max})</span></legend>
         ${c.lv.map(([v,t])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer"><input type="radio" name="sr${c.k}" value="${v}" ${f.self&&f.self[c.k]===v?'checked':''} style="width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--blue)"><span><b>${v}</b> · ${t}</span></label>`).join('')}</fieldset>`).join('')}
       <div id="srOut" style="text-align:center;margin:8px 0"></div>
-      <div class="row" style="margin-top:12px"><button class="pri" id="fwEdit">תקן ובדוק שוב</button><button class="chip" id="ckdone">סגור</button></div>`;
+      <div class="row" style="margin-top:12px"><button class="pri" id="fwEdit">תקן ובדוק שוב</button><button class="chip" id="ckdone">סגור</button>${cur.free===f?'<button class="chip" id="rDel" style="color:var(--red)">🗑 מחק בדיקה</button>':''}</div>`;
     bindHead();
     const out=()=>{const s=selfScore(f.self);box.querySelector('#srOut').innerHTML=s==null?'<p class="sub">בחר תיאור בכל אחד משלושת הקריטריונים כדי לקבל ציון משוער.</p>'
       :`<div class="score">${s}<span style="font-size:.5em;color:var(--soft)">/40</span></div><p class="note">זו הערכה עצמית שלך, לא ציון רשמי ולא בדיקה של מורה. היא עוזרת לראות מה כדאי לשפר.${!lenOk?' שים לב: האורך לא מתאים לדרישה, ובבגרות זה מוריד נקודות.':''}</p>`};out();
     box.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{f.self=f.self||{};f.self[r.name.slice(2)]=+r.value;f.score=selfScore(f.self);saveX(cur);out()});
     box.querySelector('#fwEdit').onclick=()=>{draft=f.text;freeWriting()};
-    box.querySelector('#ckdone').onclick=close;
+    box.querySelector('#ckdone').onclick=close;const rd=box.querySelector('#rDel');if(rd)rd.onclick=()=>{home();askDel('free')};
     const la=box.querySelector('#ltAgain');if(la)la.onclick=async()=>{la.disabled=true;la.innerHTML='<span class="spin"></span>בודק...';try{f.lt=await ltCheck(f.text);f.ltErr=''}catch(err){f.ltErr=err.code}saveX(cur);freeWritingResult(f)}}
 
   /* ---- free check of a reading text: the answers part of the same exam, if the book has one ---- */
@@ -1432,13 +1463,14 @@ function openCheck(ps){
         <div class="row">${ans.map((a,i)=>`<button class="pri" data-ans="${i}">👁 פתח את הפתרונות${ans.length>1?' '+(i+1):''} (עמ' ${a.from}–${a.to})</button>`).join('')}</div>
         <b style="display:block;margin-top:16px">כמה נקודות קיבלת?</b><p class="sub" style="margin:2px 0 8px">אחרי הבדיקה, רשום כאן את התוצאה. היא תישמר ליד הבחינה.</p>
         <div class="row" style="gap:6px"><input type="number" id="frGot" min="0" max="1000" value="${f.score??''}" aria-label="הנקודות שקיבלת" style="width:90px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:transparent"><span>מתוך</span>
-          <input type="number" id="frMax" min="1" max="1000" value="${f.max??100}" aria-label="מתוך כמה" style="width:90px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:transparent"><button class="chip" id="frSave">שמור</button><span class="sub" id="frMsg">${f.date?'נשמר '+esc(f.date):''}</span></div>`
+          <input type="number" id="frMax" min="1" max="1000" value="${f.max??100}" aria-label="מתוך כמה" style="width:90px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:transparent"><button class="chip" id="frSave">שמור</button>${f.date?'<button class="chip" id="frDel" style="color:var(--red)">🗑 מחק בדיקה</button>':''}<span class="sub" id="frMsg">${f.date?'נשמר '+esc(f.date):''}</span></div>`
       :`<p style="margin:10px 0">לא מצאתי בספר פתרונות לבחינה הזו.</p>
         <p class="sub">אם יש בספר עמודי פתרונות שלא זוהו, אפשר להוסיף אותם ברשימת הבחינות: "+ הוסף בחינה ידנית", ובסוג לבחור "פתרונות" (עם אותו שם בחינה). לבדיקה של כל שאלה עם הסבר, השתמש בבדיקה המלאה.</p>
         <div class="row" style="margin-top:10px"><button class="pri" id="toAI">🤖 לבדיקה המלאה</button></div>`)+`<div class="row" style="margin-top:14px"><button class="chip" id="ckdone">סגור</button></div>`;
     bindHead();box.querySelector('#ckdone').onclick=close;
     box.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{const a=ans[+b.dataset.ans];needBook([a],()=>exView(a))});
     const ta=box.querySelector('#toAI');if(ta)ta.onclick=aiStart;
+    const fd=box.querySelector('#frDel');if(fd)fd.onclick=()=>{home();askDel('free')};
     const sv=box.querySelector('#frSave');if(sv)sv.onclick=()=>{const g=+box.querySelector('#frGot').value,m=+box.querySelector('#frMax').value;
       if(!(m>0)||!(g>=0)||g>m){box.querySelector('#frMsg').textContent='בדוק את המספרים.';return}
       cur.free={date:today(),score:g,max:m};saveX(cur);box.querySelector('#frMsg').textContent='✓ נשמר '+cur.free.date}}
@@ -1524,8 +1556,9 @@ function openCheck(ps){
     }
     box.innerHTML=head('בדיקה מלאה עם AI')+`<div style="text-align:center;margin:14px 0"><div class="score" style="color:${col}">${n(r.score)}<span style="font-size:.5em;color:var(--soft)">/${n(r.max)}</span></div><p class="sub">${pct}% · נבדק ${esc(r.date||'')}</p></div>${body}
       <p class="note" style="margin-top:12px">הבדיקה נעשתה על ידי AI (Claude). זו הערכה, לא ציון רשמי. אם משהו נראה לך לא נכון, בדוק מול הטקסט או שאל מורה.</p>
-      <div class="row" style="margin-top:12px"><button class="pri" id="ckagain">בדיקה חדשה</button><button class="chip" id="ckdone">סגור</button></div>`;
-    bindHead();box.querySelector('#ckagain').onclick=()=>{freePhotos();aiStart()};box.querySelector('#ckdone').onclick=close}
+      <div class="row" style="margin-top:12px"><button class="pri" id="ckagain">בדיקה חדשה</button><button class="chip" id="ckdone">סגור</button>${cur.check===r?'<button class="chip" id="rDel" style="color:var(--red)">🗑 מחק בדיקה</button>':''}</div>`;
+    bindHead();box.querySelector('#ckagain').onclick=()=>{freePhotos();aiStart()};box.querySelector('#ckdone').onclick=close;
+    const rd=box.querySelector('#rDel');if(rd)rd.onclick=()=>{home();askDel('check')}}
   home();
 }
 async function examBytes(list){const L=await pdflib();const out=await L.PDFDocument.create();let src=null;
