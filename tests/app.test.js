@@ -335,3 +335,23 @@ test('backup: a deleted check is not in the file, and restoring brings saved che
   Object.defineProperty(b.$('#rst'),'files',{value:[f]});b.$('#rst').dispatchEvent(new b.w.Event('change'));await wait(50);
   const r=st(b).items;assert.deepEqual(r[1].free,FREE_W);assert.equal(r[1].check,undefined);assert.deepEqual(r[0].free,SCORE_R);
 });
+
+test('true or false: leaving the game (another tab or the phone locked) does not run the clock or mark words wrong',async()=>{
+  const t=dayNo();
+  const words=[['cat','חתול'],['dog','כלב'],['bird','ציפור'],['fish','דג'],['horse','סוס'],['cow','פרה']].map(([en,he],i)=>({id:'w'+i,en,he,ch:'Unit 1',c:3,w:0,t:i,l:2,b:4,d:t+10}));
+  let hidden=false;
+  const a=await open({storage:{'vq-words':words,'vq-settings':{dir:'en2he',mode:'type',len:0,chs:[],lmode:'tf'}},
+    before(w){Object.defineProperty(w.document,'hidden',{get:()=>hidden});w.setTimeout=((st)=>(f,ms,...x)=>st(f,ms>=3000?ms/10:ms,...x))(w.setTimeout)}});
+  a.$('#tLearn').click();a.$('#gstart').click();
+  const first=a.$('#learn .word mark').textContent;
+  a.$('#tWords').click();await wait(600);
+  a.$('#tLearn').click();
+  assert.equal(a.$('#learn .word mark').textContent,first,'the same word waits');
+  assert.equal(a.$('#tffb').textContent,'','not answered while away');
+  hidden=true;a.w.document.dispatchEvent(new a.w.Event('visibilitychange'));await wait(600);
+  hidden=false;a.w.document.dispatchEvent(new a.w.Event('visibilitychange'));
+  assert.equal(a.$('#tffb').textContent,'','not answered while the phone was locked');
+  assert.ok(a.words().every(x=>x.b===4&&x.l===2),'no word lost its place in the spaced review');
+  await wait(400);assert.match(a.$('#tffb').textContent,/נגמר הזמן/,'the clock still runs while playing');
+  assert.deepEqual(a.errors,[]);
+});

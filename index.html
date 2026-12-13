@@ -451,6 +451,7 @@ function tab(w){view=w;
   [['quiz','#tQuiz','#vQuiz'],['words','#tWords','#vWords'],['learn','#tLearn','#vLearn'],['exams','#tExams','#vExams']].forEach(([n,t,v])=>{$(t).setAttribute('aria-selected',w===n);$(v).style.display=w===n?'block':'none'});
   if(w==='quiz'&&(!quiz||quiz.done))renderQuiz();
   if(w==='learn'&&(!learn||learn.done))renderLearn();
+  if(w==='learn')tfResume();else tfPause();
 }
 $('#tQuiz').onclick=()=>tab('quiz');$('#tWords').onclick=()=>tab('words');$('#tLearn').onclick=()=>tab('learn');$('#tExams').onclick=()=>{tab('exams');renderExams()};
 
@@ -1945,8 +1946,15 @@ function startTf(){const ws=pairWords(12);if(ws.length<4)return gNeed(4);
       $('#tffb').className='fb '+(right?'good':'bad');
       $('#tffb').innerHTML=(v==null?'נגמר הזמן! ':right?'נכון! ':'לא נכון. ')+(it.t?'זה התרגום הנכון.':`<b class="ltr">${esc(enClean(it.w))}</b> = ${esc(it.w.he)}`);
       setTimeout(()=>{if(learn===G){G.i++;q()}},right?700:1600)};
-    $('#tfy').onclick=()=>answer(true);$('#tfn').onclick=()=>answer(false);G.timer=setTimeout(()=>answer(null),TF_MS)};
-  q()}
+    $('#tfy').onclick=()=>answer(true);$('#tfn').onclick=()=>answer(false);
+    G.paused=away();if(!G.paused)G.timer=setTimeout(()=>away()?tfPause():answer(null),TF_MS)};
+  G.q=q;q()}
+/* the 3-second clock runs only while the game is on screen: in another tab of the app, or with the phone locked or in another app,
+   the question waits and starts again on return, so no word is marked wrong (and sent back in the spaced review) while nobody plays */
+const away=()=>view!=='learn'||document.hidden;
+function tfPause(){const G=learn;if(G&&G.game==='tf'&&!G.done&&G.answered!==G.i){clearTimeout(G.timer);G.timer=null;G.paused=true}}
+function tfResume(){const G=learn;if(G&&G.game==='tf'&&!G.done&&G.paused&&!away()){G.paused=false;G.q()}}
+document.addEventListener('visibilitychange',()=>document.hidden?tfPause():tfResume());
 const GAMES={match:startMatch,mem:startMem,dict:startDict,scr:startScr,sent:startSent,tf:startTf};
 function dueCard(){const due=dueWords();
   if(due.length)return `<div class="today"><div><b>📅 יש לך ${due.length} מילים לחזרה היום</b><p class="sub">חזרה חכמה: כל מילה חוזרת אחרי 1, 3, 7, 14 ו-30 יום, לפי כמה פעמים ידעת אותה. טעות מחזירה אותה להתחלה.</p></div><button class="pri" id="ldue" type="button">חזרה עכשיו</button></div>`;
