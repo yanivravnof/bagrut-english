@@ -181,6 +181,20 @@ test('complete the sentence: sentences come from the dictionary once, words with
   await wait(50);assert.match(b.$('#learn').textContent,/לא מצאתי משפטים/);
 });
 
+test('complete the sentence: the keys 1-4 shown on the answers pick that answer, once',async()=>{
+  const SENT={beautiful:'What a beautiful morning it is today.',library:'She borrowed three books from the library yesterday.',weather:'The weather was cold and rainy all week.',quickly:'He quickly ran to catch the bus.'};
+  const fetch=async u=>{const t=decodeURIComponent(u.split('/').pop());
+    return SENT[t]?{ok:true,status:200,json:async()=>[{meanings:[{definitions:[{definition:'x',example:SENT[t]}]}]}]}:{ok:false,status:404,json:async()=>({})}};
+  const a=await mode({fetch},'sent');for(let i=0;i<50&&!a.$('#learn .opt');i++)await wait(20);
+  const key=k=>a.w.document.dispatchEvent(new a.w.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+  const s=a.$('#learn .sent').textContent,t=Object.keys(SENT).find(k=>s.startsWith(SENT[k].split(/beautiful|library|weather|quickly/i)[0]));
+  const k=all(a,'#learn .opt').findIndex(b=>b.textContent.endsWith(t))+1;
+  key(String(k));assert.ok(a.$('#xfb').className.includes('good'),'the key picked the right answer');
+  key(String(k%4+1));assert.ok(a.$('#xfb').className.includes('good'),'a second key changes nothing');
+  assert.equal(a.$('#learn .opt.bad'),null);assert.deepEqual(a.errors,[]);
+});
+
+
 test('true or false: the right answer scores, and every answer feeds the review',async()=>{
   const a=await mode({},'tf');
   for(let i=0;i<3;i++){const en=a.$('#learn mark').textContent,he=a.$('#learn .card p').textContent.replace(/^= /,'');
